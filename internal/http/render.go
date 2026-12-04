@@ -1,6 +1,7 @@
 package httpx
 
 import (
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"net/http"
@@ -20,9 +21,36 @@ func human(n int64) string { return fmt.Sprintf("%.1f MiB", float64(n)/1024/1024
 // parsed tree. staticURL gives the versioned URL of a static file.
 func setupTemplates(tz *time.Location, staticURL func(string) string) *template.Template {
 	loadCatalogs()
+	dir := templateDir()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		panic(err)
+	}
+	defer func() { _ = root.Close() }()
+	body, err := root.ReadFile("village-art.json")
+	if err != nil {
+		panic(err)
+	}
+	var artwork map[string]string
+	if err := json.Unmarshal(body, &artwork); err != nil {
+		panic(err)
+	}
 	funcs := template.FuncMap{
 		"csrf":   func() string { return "" },
 		"static": staticURL,
+		"art": func(name string) (template.HTML, error) {
+			if svg := artwork[name]; svg != "" {
+				// #nosec G203 -- Only checked-in SVG from the artwork generator is used.
+				return template.HTML(svg), nil
+			}
+			return "", fmt.Errorf("missing village artwork: %s", name)
+		},
+		"tabArt": func(tab, section string) string {
+			if tab == section {
+				return tab + "-on"
+			}
+			return tab + "-off"
+		},
 		// Biome parses a doctype only at the start of a file, and base.html
 		// must start with {{define}}, so the doctype is emitted from here.
 		"doctype": func() template.HTML { return "<!doctype html>" },
@@ -41,7 +69,6 @@ func setupTemplates(tz *time.Location, staticURL func(string) string) *template.
 			return t.In(tz).Format("2006-01-02 15:04:05")
 		},
 	}
-	dir := templateDir()
 	t := template.Must(template.New("").Funcs(funcs).ParseGlob(filepath.Join(dir, "*.html")))
 	return template.Must(t.ParseGlob(filepath.Join(dir, "admin", "*.html")))
 }

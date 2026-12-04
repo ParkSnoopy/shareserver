@@ -3,7 +3,10 @@
 <div class="grid">
     <div class="row">
         <span>01</span>
-        <h1 data-i18n="admin.title">{{ .T "admin.title" }}</h1>
+        <h1 class="drawn-heading">
+            <span data-i18n="admin.title">{{ .T "admin.title" }}</span>
+            {{ art "admin.title" }}
+        </h1>
     </div>
 
     <div class="row">
@@ -22,9 +25,7 @@
             data-i18n="admin.counts"
             data-i18n-vars='{"active":"{{ .Active }}","expired":"{{ .Expired }}","purged":"{{ .Purged }}"}'
         >
-            {{
-                .T "admin.counts" "active" .Active "expired" .Expired "purged" .Purged
-            }}
+            {{ .T "admin.counts" "active" .Active "expired" .Expired "purged" .Purged }}
         </p>
     </div>
 
@@ -35,15 +36,19 @@
 
     <div class="row">
         <span>05</span>
-        <h1 data-i18n="admin.actionsTitle">{{ .T "admin.actionsTitle" }}</h1>
+        <h1 class="drawn-heading">
+            <span data-i18n="admin.actionsTitle"
+                >{{ .T "admin.actionsTitle" }}</span
+            >{{ art "admin.actionsTitle" }}
+        </h1>
     </div>
 
     <div class="row">
         <span>06</span>
         <p>
-            <a href="/admin/shares" data-i18n="admin.inspectShares">{{
-                .T "admin.inspectShares"
-            }}</a>
+            <a href="/admin/shares" data-i18n="admin.inspectShares"
+                >{{ .T "admin.inspectShares" }}</a
+            >
         </p>
     </div>
 </div>

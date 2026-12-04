@@ -3,7 +3,11 @@
 <div class="grid">
     <div class="row">
         <span>01</span>
-        <h1 data-i18n="admin.loginTitle">{{ .T "admin.loginTitle" }}</h1>
+        <h1 class="drawn-heading">
+            <span data-i18n="admin.loginTitle"
+                >{{ .T "admin.loginTitle" }}</span
+            >{{ art "admin.loginTitle" }}
+        </h1>
     </div>
 
     <div class="row">
@@ -28,9 +32,9 @@
             {{ end }}
 
             <div class="field-row">
-                <label for="adminUsername" data-i18n="admin.user">{{
-                    .T "admin.user"
-                }}</label>
+                <label for="adminUsername" data-i18n="admin.user"
+                    >{{ .T "admin.user" }}</label
+                >
                 <input
                     class="field-md"
                     id="adminUsername"
@@ -40,9 +44,9 @@
             </div>
 
             <div class="field-row">
-                <label for="adminPassword" data-i18n="admin.password">{{
-                    .T "admin.password"
-                }}</label>
+                <label for="adminPassword" data-i18n="admin.password"
+                    >{{ .T "admin.password" }}</label
+                >
                 <input
                     class="field-md"
                     id="adminPassword"

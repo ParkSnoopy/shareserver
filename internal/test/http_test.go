@@ -381,7 +381,7 @@ func TestNotFoundPageShowsCountdownRedirect(t *testing.T) {
 		t.Fatalf("expected 404 page status, got %d", w.Code)
 	}
 	assertBodyContains(t, w.Body.String(),
-		"<h1>404</h1>",
+		"<span>404</span>",
 		"data-redirect-countdown",
 		"data-seconds=\"5\"",
 		"data-redirect-to=\"/\"",
@@ -664,10 +664,16 @@ func TestReaderPagesUseVillageFrame(t *testing.T) {
 				`class="stage"`,
 				`class="paper"`,
 				`data-section="`+section+`"`,
-				`/static/js/village.js`,
+				`class="drawn-heading"`,
+				`<svg data-lang="ko"`,
+				`<svg data-lang="en"`,
+				`href='/static/css/village-art.css?v=`,
 				`<meta name="color-scheme" content="only light">`,
 				`href='/static/css/app.css?v=`,
 			)
+			if strings.Count(w.Body.String(), `class="d tab"`) != 8 || !strings.Contains(w.Body.String(), `class="d title"`) || strings.Contains(w.Body.String(), `/static/js/draw/`) || strings.Contains(w.Body.String(), `/static/js/village.js`) {
+				t.Fatal("navigation and headings must be delivered as finished artwork, without a browser drawing script")
+			}
 			if !regexp.MustCompile(`<a\b[^>]*data-tab="` + section + `"[^>]*aria-current="page"`).MatchString(w.Body.String()) {
 				t.Fatal("active navigation must be rendered before JavaScript runs")
 			}

@@ -3,7 +3,10 @@
 <div class="numbered-page">
     <div class="editor-line">
         <span class="line-gutter" aria-hidden="true">01</span>
-        <h1 data-i18n="api.usageTitle">{{ .T "api.usageTitle" }}</h1>
+        <h1 class="drawn-heading">
+            <span data-i18n="api.usageTitle">{{ .T "api.usageTitle" }}</span>
+            {{ art "api.usageTitle" }}
+        </h1>
     </div>
     <div class="editor-line" aria-hidden="true">
         <span class="line-gutter">--</span>
@@ -27,9 +30,9 @@
                                 <div class="api-index-list">
                                     {{ range .Archives }}
                                     <a class="api-index-row" href="/s/{{.ID}}">
-                                        <span class="archive-name">{{
-                                            .Title
-                                        }}</span>
+                                        <span class="archive-name"
+                                            >{{ .Title }}</span
+                                        >
                                         <span class="method-label method-put"
                                             >ENC</span
                                         >

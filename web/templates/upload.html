@@ -3,7 +3,10 @@
 <div class="source-buffer">
     <div class="editor-line">
         <span class="line-gutter" aria-hidden="true">01</span>
-        <h1 data-i18n="upload.title">{{ .T "upload.title" }}</h1>
+        <h1 class="drawn-heading">
+            <span data-i18n="upload.title">{{ .T "upload.title" }}</span>
+            {{ art "upload.title" }}
+        </h1>
     </div>
 
     <div class="editor-line" aria-hidden="true">
@@ -25,9 +28,7 @@
                     class="field-label"
                     for="uploadTitle"
                     data-i18n="upload.titleLabel"
-                    >{{
-                        .T "upload.titleLabel"
-                    }}</label
+                    >{{ .T "upload.titleLabel" }}</label
                 >
                 <input
                     class="text-input field-md"
@@ -42,14 +43,12 @@
                     class="field-label"
                     id="filesLabel"
                     data-i18n="upload.filesLabel"
-                    >{{
-                        .T "upload.filesLabel"
-                    }}</span
+                    >{{ .T "upload.filesLabel" }}</span
                 >
                 <label id="dropzone" class="dropzone field-full" for="files">
-                    <span class="command-text" data-i18n="upload.dropFiles">{{
-                        .T "upload.dropFiles"
-                    }}</span>
+                    <span class="command-text" data-i18n="upload.dropFiles"
+                        >{{ .T "upload.dropFiles" }}</span
+                    >
                 </label>
                 <input
                     class="native-file"
@@ -71,18 +70,16 @@
                     class="field-label"
                     id="clipboxLabel"
                     data-i18n="upload.clipboardLabel"
-                    >{{
-                        .T "upload.clipboardLabel"
-                    }}</span
+                    >{{ .T "upload.clipboardLabel" }}</span
                 >
                 <button
                     type="button"
                     id="clip"
                     class="primary-action-button field-md"
                 >
-                    <span data-i18n="upload.readClipboard">{{
-                        .T "upload.readClipboard"
-                    }}</span>
+                    <span data-i18n="upload.readClipboard"
+                        >{{ .T "upload.readClipboard" }}</span
+                    >
                 </button>
                 <!-- biome-ignore-start lint/a11y/useSemanticElements: a textarea cannot hold pasted images. -->
                 <div
@@ -103,9 +100,9 @@
                     class="copy-button field-sm"
                     hidden
                 >
-                    <span data-i18n="upload.collapse">{{
-                        .T "upload.collapse"
-                    }}</span>
+                    <span data-i18n="upload.collapse"
+                        >{{ .T "upload.collapse" }}</span
+                    >
                 </button>
             </section>
 
@@ -115,9 +112,7 @@
                         class="field-label"
                         for="visibility"
                         data-i18n="upload.visibilityLabel"
-                        >{{
-                            .T "upload.visibilityLabel"
-                        }}</label
+                        >{{ .T "upload.visibilityLabel" }}</label
                     >
                     <select
                         class="select-input field-md"
@@ -139,9 +134,7 @@
                         id="privateKeyLabel"
                         for="privateKey"
                         data-i18n="upload.privateKeyLabel"
-                        >{{
-                            .T "upload.privateKeyLabel"
-                        }}</label
+                        >{{ .T "upload.privateKeyLabel" }}</label
                     >
                     <input
                         class="text-input field-md"
@@ -166,9 +159,9 @@
                         value="1"
                     >
                     <!-- biome-ignore-end lint/a11y/useAriaPropsForRole: a native checkbox exposes its own checked state. -->
-                    <span data-i18n="upload.securityWarning">{{
-                        .T "upload.securityWarning"
-                    }}</span>
+                    <span data-i18n="upload.securityWarning"
+                        >{{ .T "upload.securityWarning" }}</span
+                    >
                 </label>
             </div>
             <div class="field-row">
@@ -176,9 +169,7 @@
                     class="field-label"
                     for="adminMessage"
                     data-i18n="upload.adminMessage"
-                    >{{
-                        .T "upload.adminMessage"
-                    }}</label
+                    >{{ .T "upload.adminMessage" }}</label
                 >
                 <textarea
                     id="adminMessage"
@@ -197,9 +188,7 @@
                     class="field-label"
                     for="uploadPassword"
                     data-i18n="upload.passwordLabel"
-                    >{{
-                        .T "upload.passwordLabel"
-                    }}</label
+                    >{{ .T "upload.passwordLabel" }}</label
                 >
                 <input
                     class="text-input field-md"
@@ -220,9 +209,7 @@
                     class="field-label"
                     for="expiryHours"
                     data-i18n="upload.expiryLabel"
-                    >{{
-                        .T "upload.expiryLabel"
-                    }}</label
+                    >{{ .T "upload.expiryLabel" }}</label
                 >
                 <select
                     class="select-input field-md"

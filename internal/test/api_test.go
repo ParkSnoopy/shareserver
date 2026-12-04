@@ -716,7 +716,7 @@ func TestKoreanDefaultAndLanguageCookie(t *testing.T) {
 	if firstResponse.Code != http.StatusOK {
 		t.Fatalf("first page status = %d", firstResponse.Code)
 	}
-	assertBodyContains(t, firstResponse.Body.String(), `<html lang="ko">`, ">보따리 맡기기</h1>", "필수 암호화 비밀번호", `data-language-toggle`, ">English</button>")
+	assertBodyContains(t, firstResponse.Body.String(), `<html lang="ko">`, ">보따리 맡기기</span", "필수 암호화 비밀번호", `data-language-toggle`, ">English</button>")
 	cookies := firstResponse.Result().Cookies()
 	if len(cookies) == 0 {
 		t.Fatal("session cookie missing")
@@ -728,7 +728,7 @@ func TestKoreanDefaultAndLanguageCookie(t *testing.T) {
 	second.Header.Add("Cookie", "shareserver_lang=en")
 	secondResponse := httptest.NewRecorder()
 	router.ServeHTTP(secondResponse, second)
-	assertBodyContains(t, secondResponse.Body.String(), `<html lang="en">`, ">Upload</h1>", ">한국어</button>")
+	assertBodyContains(t, secondResponse.Body.String(), `<html lang="en">`, ">Upload</span", ">한국어</button>")
 
 	api := httptest.NewRequest(http.MethodGet, "/api/", nil)
 	api.Header.Add("Cookie", "shareserver_lang=en")
@@ -745,19 +745,19 @@ func TestKoreanDefaultAndLanguageCookie(t *testing.T) {
 	noPreference.AddCookie(cookies[0])
 	noPreferenceResponse := httptest.NewRecorder()
 	router.ServeHTTP(noPreferenceResponse, noPreference)
-	assertBodyContains(t, noPreferenceResponse.Body.String(), `<html lang="ko">`, ">보따리 맡기기</h1>")
+	assertBodyContains(t, noPreferenceResponse.Body.String(), `<html lang="ko">`, ">보따리 맡기기</span")
 	korean := httptest.NewRequest(http.MethodGet, "/upload", nil)
 	korean.AddCookie(cookies[0])
 	korean.Header.Add("Cookie", "shareserver_lang=ko")
 	koreanResponse := httptest.NewRecorder()
 	router.ServeHTTP(koreanResponse, korean)
-	assertBodyContains(t, koreanResponse.Body.String(), `<html lang="ko">`, ">보따리 맡기기</h1>")
+	assertBodyContains(t, koreanResponse.Body.String(), `<html lang="ko">`, ">보따리 맡기기</span")
 
 	invalid := httptest.NewRequest(http.MethodGet, "/upload", nil)
 	invalid.Header.Add("Cookie", "shareserver_lang=zh")
 	invalidResponse := httptest.NewRecorder()
 	router.ServeHTTP(invalidResponse, invalid)
-	assertBodyContains(t, invalidResponse.Body.String(), `<html lang="ko">`, ">보따리 맡기기</h1>")
+	assertBodyContains(t, invalidResponse.Body.String(), `<html lang="ko">`, ">보따리 맡기기</span")
 }
 
 func TestUnsupportedChineseLanguageFallsBackToKorean(t *testing.T) {
@@ -766,7 +766,7 @@ func TestUnsupportedChineseLanguageFallsBackToKorean(t *testing.T) {
 	req.Header.Set("Accept-Language", "zh-CN,zh;q=0.9")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
-	assertBodyContains(t, w.Body.String(), `<html lang="ko">`, ">보따리 맡기기</h1>")
+	assertBodyContains(t, w.Body.String(), `<html lang="ko">`, ">보따리 맡기기</span")
 	cookies := w.Result().Cookies()
 	if len(cookies) == 0 {
 		t.Fatal("session cookie missing")
@@ -778,7 +778,7 @@ func TestUnsupportedChineseLanguageFallsBackToKorean(t *testing.T) {
 	next.AddCookie(cookies[0])
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, next)
-	assertBodyContains(t, response.Body.String(), `<html lang="ko">`, ">보따리 맡기기</h1>")
+	assertBodyContains(t, response.Body.String(), `<html lang="ko">`, ">보따리 맡기기</span")
 }
 
 func TestAPIDownloadErrorsDoNotWait(t *testing.T) {

@@ -3,7 +3,9 @@
 <div class="numbered-page narrow">
     <div class="editor-line">
         <span class="line-gutter" aria-hidden="true">01</span>
-        <h1>{{ .StatusCode }}</h1>
+        <h1 class="drawn-heading">
+            <span>{{ .StatusCode }}</span>{{ art "404" }}
+        </h1>
     </div>
     <div class="editor-line" aria-hidden="true">
         <span class="line-gutter">--</span>
@@ -21,16 +23,14 @@
                 {{ .Message }}
             </p>
             <p class="comment-text">
-                <span data-i18n="error.redirectHome">{{
-                    .T "error.redirectHome"
-                }}</span>
+                <span data-i18n="error.redirectHome"
+                    >{{ .T "error.redirectHome" }}</span
+                >
                 <span
                     data-redirect-countdown
                     data-seconds="{{.RedirectSeconds}}"
                     data-redirect-to="/"
-                    >{{
-                        .RedirectSeconds
-                    }}</span
+                    >{{ .RedirectSeconds }}</span
                 >{{ .T "time.secondsSuffix" }}
             </p>
         </div>

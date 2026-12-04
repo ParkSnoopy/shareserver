@@ -178,6 +178,9 @@ preserve `APP_SECRET` and the data volume.
 
 ### Run Go binary directly
 
+When changing the village drawing code or its translated labels, regenerate the checked-in artwork with `bun web/generate-village.mjs`.
+The server renders the saved SVGs in the initial HTML and serves the saved frame stylesheet, so production does not need Bun or browser-side drawing code.
+
 Needs the Go toolchain declared in [the module](../go.mod) and a C toolchain
 for cgo (`go-sqlite3`). Bun is needed for the client test suite, not server runtime.
 

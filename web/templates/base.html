@@ -19,23 +19,16 @@
             type="image/svg+xml"
         >
         <link rel="stylesheet" href='{{static "/static/css/app.css"}}'>
+        <link rel="stylesheet" href='{{static "/static/css/village-art.css"}}'>
     </head>
-    <body
-        data-section="{{.Section}}"
-        data-village-name='{{.T "village.name"}}'
-        data-village-footer='{{.T "village.footer"}}'
-        data-remark='{{.T (printf "remark.%s" .Section)}}'
-        data-assets="{{.Assets}}"
-    >
+    <body data-section="{{.Section}}" data-assets="{{.Assets}}">
         <div class="stage">
             <header class="village-head">
                 <a class="site-logo" href="/"
                     ><span class="sr-only">Share://</span
-                    ><span
-                        class="art"
-                        data-art="logo"
-                        aria-hidden="true"
-                    ></span></a
+                    ><span class="art" aria-hidden="true"
+                        >{{ art "logo" }}</span
+                    ></a
                 >
                 <div class="head-actions">
                     {{ if .Admin }}
@@ -56,9 +49,7 @@
                         data-language-toggle
                         aria-label='{{.T "nav.language"}}: {{if eq .Language "ko"}}English{{else}}한국어{{end}}'
                     >
-                        {{ if eq .Language "ko" }}English{{ else }}한국어{{
-                            end
-                        }}
+                        {{ if eq .Language "ko" }}English{{ else }}한국어{{ end }}
                     </button>
                 </div>
                 <nav class="tabs" aria-label="Main navigation">
@@ -69,9 +60,11 @@
                         {{if eq .Section "archive"}}
                         aria-current="page"
                         {{end}}
-                        ><span class="tab-label" data-i18n="nav.archive">{{
-                            .T "nav.archive"
-                        }}</span><span class="art" aria-hidden="true"></span></a
+                        ><span class="tab-label" data-i18n="nav.archive"
+                            >{{ .T "nav.archive" }}</span
+                        ><span class="art" aria-hidden="true"
+                            >{{ art (tabArt "archive" .Section) }}</span
+                        ></a
                     >
                     <a
                         class="nav-tab"
@@ -80,9 +73,11 @@
                         {{if eq .Section "upload"}}
                         aria-current="page"
                         {{end}}
-                        ><span class="tab-label" data-i18n="nav.upload">{{
-                            .T "nav.upload"
-                        }}</span><span class="art" aria-hidden="true"></span></a
+                        ><span class="tab-label" data-i18n="nav.upload"
+                            >{{ .T "nav.upload" }}</span
+                        ><span class="art" aria-hidden="true"
+                            >{{ art (tabArt "upload" .Section) }}</span
+                        ></a
                     >
                     <a
                         class="nav-tab"
@@ -91,9 +86,11 @@
                         {{if eq .Section "api"}}
                         aria-current="page"
                         {{end}}
-                        ><span class="tab-label" data-i18n="nav.api">{{
-                            .T "nav.api"
-                        }}</span><span class="art" aria-hidden="true"></span></a
+                        ><span class="tab-label" data-i18n="nav.api"
+                            >{{ .T "nav.api" }}</span
+                        ><span class="art" aria-hidden="true"
+                            >{{ art (tabArt "api" .Section) }}</span
+                        ></a
                     >
                     <a
                         class="nav-tab"
@@ -102,9 +99,11 @@
                         {{if eq .Section "admin"}}
                         aria-current="page"
                         {{end}}
-                        ><span class="tab-label" data-i18n="nav.admin">{{
-                            .T "nav.admin"
-                        }}</span><span class="art" aria-hidden="true"></span></a
+                        ><span class="tab-label" data-i18n="nav.admin"
+                            >{{ .T "nav.admin" }}</span
+                        ><span class="art" aria-hidden="true"
+                            >{{ art (tabArt "admin" .Section) }}</span
+                        ></a
                     >
                 </nav>
                 <div class="scenery">
@@ -113,52 +112,44 @@
                         href="/"
                         title='{{.T "nav.archive"}}'
                         data-i18n-title="nav.archive"
-                        ><span class="sr-only" data-i18n="nav.archive">{{
-                            .T "nav.archive"
-                        }}</span><span
-                            class="art"
-                            data-art="sun"
-                            aria-hidden="true"
-                        ></span></a
+                        ><span class="sr-only" data-i18n="nav.archive"
+                            >{{ .T "nav.archive" }}</span
+                        ><span class="art" data-art="sun" aria-hidden="true"
+                            >{{ art "sun" }}</span
+                        ></a
                     >
                     <a
                         class="scene-link scene-cloud"
                         href="/upload"
                         title='{{.T "nav.upload"}}'
                         data-i18n-title="nav.upload"
-                        ><span class="sr-only" data-i18n="nav.upload">{{
-                            .T "nav.upload"
-                        }}</span><span
-                            class="art"
-                            data-art="cloud"
-                            aria-hidden="true"
-                        ></span></a
+                        ><span class="sr-only" data-i18n="nav.upload"
+                            >{{ .T "nav.upload" }}</span
+                        ><span class="art" data-art="cloud" aria-hidden="true"
+                            >{{ art "cloud" }}</span
+                        ></a
                     >
                     <a
                         class="scene-link scene-bird"
                         href="/api/"
                         title='{{.T "nav.api"}}'
                         data-i18n-title="nav.api"
-                        ><span class="sr-only" data-i18n="nav.api">{{
-                            .T "nav.api"
-                        }}</span><span
-                            class="art"
-                            data-art="bird"
-                            aria-hidden="true"
-                        ></span></a
+                        ><span class="sr-only" data-i18n="nav.api"
+                            >{{ .T "nav.api" }}</span
+                        ><span class="art" data-art="bird" aria-hidden="true"
+                            >{{ art "bird" }}</span
+                        ></a
                     >
                     <a
                         class="scene-link scene-garbage"
                         href="/admin/shares"
                         title='{{.T "admin.sharesTitle"}}'
                         data-i18n-title="admin.sharesTitle"
-                        ><span class="sr-only" data-i18n="admin.sharesTitle">{{
-                            .T "admin.sharesTitle"
-                        }}</span><span
-                            class="art"
-                            data-art="garbage"
-                            aria-hidden="true"
-                        ></span></a
+                        ><span class="sr-only" data-i18n="admin.sharesTitle"
+                            >{{ .T "admin.sharesTitle" }}</span
+                        ><span class="art" data-art="garbage" aria-hidden="true"
+                            >{{ art "garbage" }}</span
+                        ></a
                     >
                 </div>
             </header>
@@ -169,19 +160,12 @@
                 {{ define "base_bottom" }}
             </main>
             <footer class="site-ground">
-                <span class="art" data-art="ground" aria-hidden="true"></span>
+                <span class="art" data-art="ground" aria-hidden="true"
+                    >{{ art "ground" }}</span
+                >
             </footer>
         </div>
-        <script src='{{static "/static/js/draw/hangul.js"}}'></script>
-        <script src='{{static "/static/js/draw/draw.js"}}'></script>
-        <script src='{{static "/static/js/draw/art.js"}}'></script>
         <script type="module" src='{{static "/static/js/i18n.js"}}'></script>
-        <!-- async: draw as soon as the kit is ready, not after page modules. -->
-        <script
-            type="module"
-            async
-            src='{{static "/static/js/village.js"}}'
-        ></script>
         <script
             type="module"
             src='{{static "/static/js/prefetch.js"}}'

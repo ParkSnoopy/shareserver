@@ -3,7 +3,11 @@
 <div class="numbered-page">
     <div class="editor-line">
         <span class="line-gutter" aria-hidden="true">01</span>
-        <h1 data-i18n="admin.sharesTitle">{{ .T "admin.sharesTitle" }}</h1>
+        <h1 class="drawn-heading">
+            <span data-i18n="admin.sharesTitle"
+                >{{ .T "admin.sharesTitle" }}</span
+            >{{ art "admin.sharesTitle" }}
+        </h1>
     </div>
     <div class="editor-line" aria-hidden="true">
         <span class="line-gutter">--</span>
@@ -26,9 +30,7 @@
                 data-i18n="admin.deleteFailed"
                 data-i18n-vars='{"removed":"{{.Removed}}","failed":"{{.Failed}}"}'
             >
-                {{
-                    .T "admin.deleteFailed" "removed" .Removed "failed" .Failed
-                }}
+                {{ .T "admin.deleteFailed" "removed" .Removed "failed" .Failed }}
             </p>
             {{ else if eq .DeleteResult "none" }}
             <p class="comment-text" data-i18n="admin.deleteNone">
@@ -44,9 +46,9 @@
                 <div class="admin-bulk-actions">
                     <label>
                         <input id="selectAllShares" type="checkbox">
-                        <span data-i18n="admin.selectAll">{{
-                            .T "admin.selectAll"
-                        }}</span>
+                        <span data-i18n="admin.selectAll"
+                            >{{ .T "admin.selectAll" }}</span
+                        >
                     </label>
                     <button
                         id="deleteSelectedShares"
@@ -54,9 +56,9 @@
                         class="field-md"
                         disabled
                     >
-                        <span data-i18n="admin.deleteSelected">{{
-                            .T "admin.deleteSelected"
-                        }}</span>
+                        <span data-i18n="admin.deleteSelected"
+                            >{{ .T "admin.deleteSelected" }}</span
+                        >
                     </button>
                 </div>
                 <!-- biome-ignore-start lint/a11y/noNoninteractiveTabindex: keyboard users scroll the wide table through this region. -->
@@ -110,24 +112,24 @@
                                 <td class="admin-title">{{ .Title }}</td>
                                 <td>
                                     {{ if eq .Visibility "public" }}
-                                    <span data-i18n="upload.public">{{
-                                        $.T "upload.public"
-                                    }}</span>{{ else }}
-                                    <span data-i18n="upload.private">{{
-                                        $.T "upload.private"
-                                    }}</span>{{ end }}
-                                    {{ if .Encrypted
-                                    }}<span data-i18n="admin.encrypted">{{
-                                        $.T "admin.encrypted"
-                                    }}</span>
-                                    {{ else
-                                    }}<span data-i18n="admin.plain">{{
-                                        $.T "admin.plain"
-                                    }}</span>{{ end }}
-                                    {{ if .PurgedAt.Valid
-                                    }}<span data-i18n="admin.purged">{{
-                                        $.T "admin.purged"
-                                    }}</span>
+                                    <span data-i18n="upload.public"
+                                        >{{ $.T "upload.public" }}</span
+                                    >{{ else }}
+                                    <span data-i18n="upload.private"
+                                        >{{ $.T "upload.private" }}</span
+                                    >{{ end }}
+                                    {{ if .Encrypted }}
+                                    <span data-i18n="admin.encrypted"
+                                        >{{ $.T "admin.encrypted" }}</span
+                                    >
+                                    {{ else }}
+                                    <span data-i18n="admin.plain"
+                                        >{{ $.T "admin.plain" }}</span
+                                    >{{ end }}
+                                    {{ if .PurgedAt.Valid }}
+                                    <span data-i18n="admin.purged"
+                                        >{{ $.T "admin.purged" }}</span
+                                    >
                                     {{ end }}
                                 </td>
                                 <td>{{ mb .Size }}</td>
@@ -135,10 +137,10 @@
                                 <td>
                                     {{ if .ExpiresAt.Valid }}
                                     {{ fmtTime .ExpiresAt.String }}
-                                    {{ else
-                                    }}<span data-i18n="admin.never">{{
-                                        $.T "admin.never"
-                                    }}</span>{{ end }}
+                                    {{ else }}
+                                    <span data-i18n="admin.never"
+                                        >{{ $.T "admin.never" }}</span
+                                    >{{ end }}
                                 </td>
                             </tr>
                             {{ end }}

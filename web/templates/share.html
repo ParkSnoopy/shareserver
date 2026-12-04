@@ -6,7 +6,11 @@
         {{ if .Selected }}
         <h1>{{ .Share.Title }}</h1>
         {{ else }}
-        <h1 data-i18n="share.sharesTitle">{{ .T "share.sharesTitle" }}</h1>
+        <h1 class="drawn-heading">
+            <span data-i18n="share.sharesTitle"
+                >{{ .T "share.sharesTitle" }}</span
+            >{{ art "share.sharesTitle" }}
+        </h1>
         {{ end }}
     </div>
     <div class="editor-line" aria-hidden="true">
@@ -59,9 +63,7 @@
                                     class="field-label"
                                     for="lookupKey"
                                     data-i18n="share.privateKeyLabel"
-                                    >{{
-                                        .T "share.privateKeyLabel"
-                                    }}</label
+                                    >{{ .T "share.privateKeyLabel" }}</label
                                 >
                                 <input
                                     class="text-input field-md"
@@ -76,9 +78,9 @@
                                     type="submit"
                                     class="primary-action-button field-md"
                                 >
-                                    <span data-i18n="share.lookup">{{
-                                        .T "share.lookup"
-                                    }}</span>
+                                    <span data-i18n="share.lookup"
+                                        >{{ .T "share.lookup" }}</span
+                                    >
                                 </button>
                             </form>
                             <div class="sidebar-rule" aria-hidden="true"></div>
@@ -98,14 +100,12 @@
                                 >
                                     {{ range .Archives }}
                                     <a class="api-index-row" href="/s/{{.ID}}">
-                                        <span class="archive-name">{{
-                                            .Title
-                                        }}</span>
+                                        <span class="archive-name"
+                                            >{{ .Title }}</span
+                                        >
                                         <span
                                             class="method-label {{if .Encrypted}}method-put{{else}}method-get{{end}}"
-                                            >{{ if .Encrypted }}ENC{{
-                                                else
-                                            }}GET{{ end }}</span
+                                            >{{ if .Encrypted }}ENC{{ else }}GET{{ end }}</span
                                         >
                                     </a>
                                     {{ else }}
@@ -128,9 +128,9 @@
                                 {{ .T "share.expired" }}
                             </p>
                             <p class="comment-text">
-                                <span data-i18n="share.redirectHome">{{
-                                    .T "share.redirectHome"
-                                }}</span>
+                                <span data-i18n="share.redirectHome"
+                                    >{{ .T "share.redirectHome" }}</span
+                                >
                                 <span
                                     data-redirect-countdown
                                     data-seconds="5"
@@ -200,9 +200,7 @@
                                     class="field-label"
                                     for="sharePassword"
                                     data-i18n="share.passwordLabel"
-                                    >{{
-                                        .T "share.passwordLabel"
-                                    }}</label
+                                    >{{ .T "share.passwordLabel" }}</label
                                 >
                                 <input
                                     class="text-input field-md"
@@ -220,9 +218,9 @@
                                     type="button"
                                     class="primary-action-button field-md"
                                 >
-                                    <span data-i18n="share.decryptFiles">{{
-                                        .T "share.decryptFiles"
-                                    }}</span>
+                                    <span data-i18n="share.decryptFiles"
+                                        >{{ .T "share.decryptFiles" }}</span
+                                    >
                                 </button>
                                 {{ else }}
                                 <button
@@ -230,9 +228,9 @@
                                     type="button"
                                     class="primary-action-button field-md"
                                 >
-                                    <span data-i18n="share.listFiles">{{
-                                        .T "share.listFiles"
-                                    }}</span>
+                                    <span data-i18n="share.listFiles"
+                                        >{{ .T "share.listFiles" }}</span
+                                    >
                                 </button>
                                 {{ end }}
                             </div>
@@ -247,9 +245,9 @@
                             {{ end }}
                             {{ else }}
                             <p class="comment-text">
-                                <span data-i18n="share.chooseArchive">{{
-                                    .T "share.chooseArchive"
-                                }}</span>
+                                <span data-i18n="share.chooseArchive"
+                                    >{{ .T "share.chooseArchive" }}</span
+                                >
                             </p>
                             <div class="section-rule" aria-hidden="true"></div>
                             <section class="api-detail detail-pane">
