@@ -19,11 +19,12 @@ These are baked in and not negotiable without changing what this is:
 
 - **Local resources only.** All JS/CSS/fonts are served from `/static`. No
   CDN, no external URLs in rendered output.
-- **Server never decrypts.** Shares stay opaque and encrypted at rest;
-  decryption happens only in the browser.
-- **Payload access requires the password hash.** The server compares each
-  canonical SHA-256 value against its separate verifier before returning bytes.
-- **Every download is a POST.** Responses have no artificial delay.
+- **Server never decrypts.** Password-protected shares stay encrypted at rest;
+  only the browser decrypts them. A blank password stores a plain ZIP.
+- **Encrypted downloads require POST and a password hash.** The server compares
+  the canonical SHA-256 value against its separate verifier. Plain ZIPs use GET
+  and are readable by anyone with the share link, even when unlisted.
+- **Download responses have no artificial delay.**
   More than 10 failed password requests from one IP in one minute create a
   persistent 24-hour ban with random `-3600..18000` second jitter.
 - **Every upload is zip-backed**, even a single file.
@@ -33,6 +34,9 @@ These are baked in and not negotiable without changing what this is:
   discovers/lists private shares, it is not the encryption password.
 - **Anonymous errors are generic.** Cap/disk failures never leak internal
   state to anonymous users.
+
+Do not run an encrypted-only release against a store containing new plain ZIP
+shares: its legacy cleanup treats those shares as unprotected and deletes them.
 
 ## Quick start
 

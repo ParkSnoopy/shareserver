@@ -1,6 +1,7 @@
 package internaltest
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"crypto/tls"
@@ -114,7 +115,7 @@ func TestAPIUploadRejectsPlaintextPasswordFieldAfterBlob(t *testing.T) {
 	}
 }
 
-func TestAPIUploadRejectsServerSideEncryption(t *testing.T) {
+func TestAPIUploadRejectsEncryptionMetadataInPlainMode(t *testing.T) {
 	_, router := newRouter(t)
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
@@ -142,7 +143,7 @@ func TestAPIUploadRejectsServerSideEncryption(t *testing.T) {
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusBadRequest {
-		t.Fatalf("server-side encryption upload status = %d, want 400", w.Code)
+		t.Fatalf("mixed-mode upload status = %d, want 400", w.Code)
 	}
 }
 
@@ -313,6 +314,99 @@ func TestAPIClientUploadAndDownloadAcceptBrowserPasswordHash(t *testing.T) {
 	router.ServeHTTP(downloadResponse, download)
 	if downloadResponse.Code != http.StatusOK || downloadResponse.Body.String() != "browser-encrypted-payload" {
 		t.Fatalf("browser-hash download status = %d, body=%q", downloadResponse.Code, downloadResponse.Body.String())
+	}
+	get := httptest.NewRequest(http.MethodGet, "/api/v0/download/"+response.ID, nil)
+	get.TLS = &tls.ConnectionState{}
+	w = httptest.NewRecorder()
+	router.ServeHTTP(w, get)
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("encrypted download via GET status = %d, want 404", w.Code)
+	}
+}
+
+func TestAPIPlainZIPRoundTrip(t *testing.T) {
+	var archive bytes.Buffer
+	zw := zip.NewWriter(&archive)
+	entry, err := zw.Create("note.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.WriteString(entry, "a password-free share"); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, visibility := range []string{"public", "private"} {
+		t.Run(visibility, func(t *testing.T) {
+			a, router := newRouter(t)
+			var body bytes.Buffer
+			form := multipart.NewWriter(&body)
+			for key, value := range map[string]string{
+				"title": "plain ZIP round trip", "visibility": visibility,
+				"encrypted": "0", "private_key": "lookup-key",
+			} {
+				if err := form.WriteField(key, value); err != nil {
+					t.Fatal(err)
+				}
+			}
+			part, err := form.CreateFormFile("blob", "archive.zip")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := part.Write(archive.Bytes()); err != nil {
+				t.Fatal(err)
+			}
+			if err := form.Close(); err != nil {
+				t.Fatal(err)
+			}
+			request := func(method, path string, body io.Reader, contentType string) *httptest.ResponseRecorder {
+				r := httptest.NewRequest(method, path, body)
+				r.TLS = &tls.ConnectionState{}
+				if contentType != "" {
+					r.Header.Set("Content-Type", contentType)
+				}
+				w := httptest.NewRecorder()
+				router.ServeHTTP(w, r)
+				return w
+			}
+			w := request(http.MethodPost, "/api/v0/upload", &body, form.FormDataContentType())
+			if w.Code != http.StatusCreated {
+				t.Fatalf("plain upload: %d %s", w.Code, w.Body.String())
+			}
+			var res struct {
+				ID, URL, Encryption string
+				DownloadURL         string          `json:"download_url"`
+				CipherMeta          json.RawMessage `json:"cipher_meta"`
+			}
+			if err := json.Unmarshal(w.Body.Bytes(), &res); err != nil || res.Encryption != "none" || string(res.CipherMeta) != "null" {
+				t.Fatalf("plain upload metadata: %s (%v)", w.Body.String(), err)
+			}
+			public := request(http.MethodGet, "/api/", nil, "")
+			if strings.Contains(public.Body.String(), res.URL) != (visibility == "public") {
+				t.Fatalf("wrong public listing for %s share", visibility)
+			}
+			if visibility == "private" {
+				lookup := request(http.MethodPost, "/api/v0/list", strings.NewReader(`{"private_key":"lookup-key"}`), "application/json")
+				assertBodyContains(t, lookup.Body.String(), res.URL, `"encryption":"none"`, `"cipher_meta":null`)
+			}
+			page := request(http.MethodGet, res.URL, nil, "")
+			if page.Code != http.StatusOK || strings.Contains(page.Body.String(), `id="sharePassword"`) {
+				t.Fatalf("plain detail status=%d or password input present", page.Code)
+			}
+			assertBodyContains(t, page.Body.String(), `data-encrypted="false"`, `id="loadBtn"`)
+			download := request(http.MethodGet, res.DownloadURL, nil, "")
+			if download.Code != http.StatusOK || download.Header().Get("Content-Type") != "application/zip" || !bytes.Equal(download.Body.Bytes(), archive.Bytes()) {
+				t.Fatalf("plain download status=%d or ZIP bytes changed", download.Code)
+			}
+			if err := a.DB.Share.UpdateOneID(res.ID).SetExpiresAt(time.Now().UTC().Add(-time.Hour).Format(time.RFC3339Nano)).Exec(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			if expired := request(http.MethodGet, res.DownloadURL, nil, ""); expired.Code != http.StatusGone {
+				t.Fatalf("expired ZIP download status = %d, want 410", expired.Code)
+			}
+		})
 	}
 }
 
@@ -716,7 +810,7 @@ func TestKoreanDefaultAndLanguageCookie(t *testing.T) {
 	if firstResponse.Code != http.StatusOK {
 		t.Fatalf("first page status = %d", firstResponse.Code)
 	}
-	assertBodyContains(t, firstResponse.Body.String(), `<html lang="ko">`, ">보따리 맡기기</span", "필수 암호화 비밀번호", `data-language-toggle`, ">English</button>")
+	assertBodyContains(t, firstResponse.Body.String(), `<html lang="ko">`, ">보따리 맡기기</span", "비워 두면 암호화 없이 공유합니다", `data-language-toggle`, ">English</button>")
 	cookies := firstResponse.Result().Cookies()
 	if len(cookies) == 0 {
 		t.Fatal("session cookie missing")

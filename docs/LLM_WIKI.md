@@ -16,11 +16,11 @@ and [API route tests](../internal/test/api_test.go).
 The term **Share** means one logical archive consisting of:
 
 1. one SQLite metadata row; and
-2. one opaque encrypted blob on the local filesystem.
+2. one ZIP payload on the local filesystem, either plain or encrypted by the client.
 
-The server never needs the plaintext archive password or plaintext archive
-contents. Clients create a ZIP, encrypt the complete ZIP locally, and send only
-the ciphertext plus safe metadata. The only plaintext-password exception in
+The server never needs the archive password. Clients create a ZIP and encrypt it
+locally when the uploader sets a password; otherwise the server stores the plain ZIP.
+The only plaintext-password exception in
 the project is startup administration configuration through `ADMIN_PASSWORD`;
 HTTP authentication still sends a derived hash, as implemented by the
 [authentication module](../internal/auth/auth.go).
@@ -92,9 +92,10 @@ The current routes are registered in the [route table](../internal/http/router.g
 | Method | Path | Purpose | Session behavior |
 | --- | --- | --- | --- |
 | `GET` | `/api/` | HTML archive list and human-readable API usage page | Sessionless; an existing cookie may be read, but no session is created |
-| `POST` | `/api/v0/upload` | Store one client-encrypted ZIP payload | Sessionless; an existing admin session is optional |
+| `POST` | `/api/v0/upload` | Store one plain or client-encrypted ZIP payload | Sessionless; an existing admin session is optional |
 | `POST` | `/api/v0/list` | Return active private Shares matching a private lookup key | Sessionless |
 | `POST` | `/api/v0/download/{uuid}` | Authorize and stream one encrypted payload | Sessionless |
+| `GET` | `/api/v0/download/{uuid}` | Stream an explicitly unencrypted ZIP | Sessionless |
 | `GET` | `/s/{uuid}` | Render the browser Share page with current cipher metadata | Browser session route |
 | `GET` | `/` and `/s/` | Public archive browsing and private-key lookup UI | Browser session route |
 | `GET` | `/upload` | Browser ZIP/encryption upload UI | Browser session route |
@@ -539,7 +540,7 @@ After parsing the key, the server:
    advertised;
 2. computes `HMAC-SHA-256(APP_SECRET, private_key)`;
 3. queries only active Shares whose visibility is exactly `private`;
-4. requires each result to be encrypted and download-password protected;
+4. includes protected encrypted archives and explicitly unencrypted ZIPs;
 5. orders matching Shares newest first; and
 6. limits the response to 100 entries.
 
@@ -636,15 +637,15 @@ after `blob`. Parsing is implemented by `uploadParts` in the
 | `title` | No | Empty becomes `untitled share`; maximum 512 bytes |
 | `visibility` | No | Exact `private` stays private; every other value becomes public. A correct client must send exact `public` or `private` rather than relying on fallback |
 | `private_key` | For private Shares | Lookup key sent to the server; the server stores only an HMAC derived with `APP_SECRET`. This key is not the archive password and does not encrypt the payload |
-| `password_hash` | Yes | Canonical authorization value described above; maximum input 4 KiB; plaintext `password` is an unknown field and is rejected |
-| `encrypted` | Yes | Must be `1` or `true`; any other value is rejected |
-| `cipher_meta` | Yes | JSON metadata for PBKDF2-SHA-384 and AES-256-GCM; maximum 4 KiB |
+| `password_hash` | In encrypted mode | Canonical authorization value; maximum 4 KiB. Omit in plain mode; plaintext `password` is never accepted |
+| `encrypted` | Yes | `1` or `true` for client-side encryption; `0` or `false` for a plain ZIP |
+| `cipher_meta` | In encrypted mode | JSON metadata for PBKDF2-SHA-384 and AES-256-GCM; maximum 4 KiB. Omit in plain mode |
 | `zip_manifest` | No | Maximum 64 KiB; accepted for compatibility but stored as `[]`, so it cannot recover filenames or MIME metadata |
 | `expiry_hours` | No | Base-10 integer hours. Missing, invalid, or non-positive becomes 6. Anonymous maximum is 24; authenticated administrator maximum is 2160 |
 | `security_warning` | No | Empty, `0`, or `false` disables the warning; `1` or `true` enables it. Any other value is rejected. Enabling it requires an existing admin session and matching `X-CSRF-Token` |
 | `admin_message` | No | Optional plain-text admin notice, maximum 4096 UTF-8 bytes before trimming outer whitespace. Nonempty notices require the same admin authorization, independently of the warning toggle |
 | `csrf` | No | Accepted as multipart metadata for browser compatibility, but API admin elevation is authorized by the `X-CSRF-Token` header and existing session |
-| `blob` | Yes | Final multipart part, must have a filename, must contain client-encrypted ZIP bytes, and must be at least 16 bytes |
+| `blob` | Yes | Final multipart part with a filename, containing a ZIP in the selected mode. Encrypted payloads must be at least 16 bytes |
 
 Each metadata part is bounded to 64 KiB by the HTTP parser. The deeper upload
 policy applies tighter limits to title, cipher metadata, and password-hash input.
@@ -657,7 +658,7 @@ of multipart overhead. The authoritative code is in
 
 ### Download notices
 
-The [upload page](../web/templates/upload.html) accepts selected files, typed text, and pasted media together in one client-encrypted archive, without an input-mode selector.
+The [upload page](../web/templates/upload.html) packs selected files, typed text, and pasted media into one ZIP. A blank password skips encryption.
 Administrators may independently enable the sensitive-information warning and enter an optional message for that Share.
 The [share page](../web/templates/share.html) displays both enabled notices to every visitor above the password/download controls, including on reload and for private Share links.
 Messages render as escaped plain text with line breaks preserved.
@@ -819,10 +820,10 @@ The server returns `201 Created`, `Content-Type: application/json`, and
 ```
 
 `url` and `download_url` are origin-relative, not absolute. Resolve them against
-the exact HTTPS origin used for upload. `size` is the stored ciphertext size,
-not the original files' total size or plaintext ZIP size. `cipher_meta` is a JSON
-object because the handler emits the validated raw JSON value rather than a
-quoted JSON string.
+the exact HTTPS origin used for upload. `size` is the stored payload size, not
+the original files' total size. In encrypted mode `cipher_meta` is a JSON object.
+For a plain ZIP, upload receipts and list results return `encryption: "none"`
+and `cipher_meta: null`.
 
 Persist the response atomically with the local information needed for later
 decryption. At minimum retain the Share ID, HTTPS origin, cipher metadata, and a
@@ -834,6 +835,11 @@ server result. Error statuses and upload ambiguity are defined once in the
 [HTTP error/retry policy](#http-errors-and-retry-policy).
 
 ## Download endpoint
+
+For `encryption: "none"`, send `GET /api/v0/download/{uuid}` with no password.
+It returns an `application/zip` attachment with `Cache-Control: no-store` for active
+plain shares, `410` for an expired stored share, and `404` for missing or encrypted
+shares. Unlisted shares can still be read by anyone who has the link.
 
 ### Download request
 

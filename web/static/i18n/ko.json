@@ -1,11 +1,11 @@
 {
 	"village": {
 		"name": "공유골",
-		"footer": "이 동네 물건은 이장 것도 아님. 이장도 못 열어봄."
+		"footer": "이 동네 물건은 이장 것도 아님."
 	},
 	"remark": {
 		"archive": "이장이 안 열어보고 지킵니다",
-		"upload": "싸서 맡기면 이장도 못 엽니다. 진짜로",
+		"upload": "비밀번호를 걸면 보따리가 봉인됩니다",
 		"api": "기계도 주민입니다",
 		"admin": "이장 아니면 나가시오",
 		"error": "길을 잃으셨구먼.. 끌끌"
@@ -23,12 +23,12 @@
 		"archiveListTitle": "창고 목록",
 		"noArchives": "공개된 보따리가 없소.",
 		"usageTitle": "기계주민 안내서",
-		"uploadSummary": "브라우저에서 암호화한 ZIP 하나를 multipart/form-data로 올립니다. 서버는 안 열어봅니다. 못 엽니다.",
-		"uploadFields": "필수: blob, password_hash, encrypted=1, cipher_meta. 선택: title, visibility, private_key, expiry_hours. 이장 전용: security_warning, admin_message (세션과 CSRF 토큰 필요).",
+		"uploadSummary": "암호화 여부를 선택해 ZIP 하나를 multipart/form-data로 올립니다.",
+		"uploadFields": "필수: blob, encrypted. encrypted=1이면 password_hash와 cipher_meta를 보내고, encrypted=0이면 둘 다 생략합니다. 선택: title, visibility, private_key, expiry_hours. 이장 전용: security_warning, admin_message (세션과 CSRF 토큰 필요).",
 		"listSummary": "private_key를 JSON이나 폼 데이터로 보내면 키가 맞고 아직 살아있는 비공개 보따리를 돌려줍니다.",
 		"passwordHashTitle": "비밀번호 해시",
 		"passwordHashSummary": "맡기기와 받기는 아래 Base64 SHA-256 비밀번호 해시만 받습니다. 생 비밀번호는 안 받습니다.",
-		"downloadSummary": "password_hash를 JSON이나 폼 데이터로 보냅니다. 맞으면 암호화된 보따리를 그대로 내줍니다.",
+		"downloadSummary": "암호화하지 않은 ZIP은 GET으로 받습니다. 암호화한 보따리는 POST로 password_hash를 JSON이나 폼 데이터에 담아 보냅니다.",
 		"downloadPolicy": "한 IP에서 1분 안에 비밀번호 요청이 10번 넘게 틀리면 23–29시간 동안 출입금지입니다. 억울해도 소용없읍니다."
 	},
 	"time": { "secondsSuffix": "초." },
@@ -48,7 +48,7 @@
 		"privateKeyLabel": "비공개 키",
 		"privateKeyPlaceholder": "이 키를 아는 주민만 찾을 수 있음",
 		"passwordLabel": "비밀번호",
-		"passwordPlaceholder": "필수 암호화 비밀번호. 까먹으면 이장도 못 엶",
+		"passwordPlaceholder": "비워 두면 암호화 없이 공유합니다",
 		"expiryLabel": "보관 기간",
 		"securityWarning": "보안 경고 붙이기",
 		"adminMessage": "이장 한마디 (선택)",

@@ -82,8 +82,7 @@ func (i *Integrity) Purge(now time.Time) int {
 	return count
 }
 
-// PurgeUnprotected removes legacy Shares that cannot pass password-gated
-// download policy, freeing their otherwise permanently unreachable blobs.
+// PurgeUnprotected removes unreachable legacy shares, not intentional plain ZIPs.
 func (i *Integrity) PurgeUnprotected() int {
 	unlock := i.Lock()
 	defer unlock()

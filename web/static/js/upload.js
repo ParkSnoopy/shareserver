@@ -401,7 +401,7 @@ form.onsubmit = async (event) => {
         await settlePasswordInput(passwordEl, () => passwordComposing);
         const fd = new FormData(form);
         const password = passwordEl.value;
-        if (!password) throw Error(translate("archiveError.passwordRequired"));
+
         if (
             adminMessageEl &&
             new TextEncoder().encode(adminMessageEl.value).length >
@@ -443,24 +443,26 @@ form.onsubmit = async (event) => {
             stopZip();
         }
         progress.done("zip", inputSize);
-        const zipSize = blob.size;
         let cipherMeta;
         let passwordHash;
-        const stopEncrypt = progress.pulse(
-            "encrypt",
-            zipSize,
-            translate("state.working"),
-        );
-        try {
-            await progress.paint();
-            const enc = await encryptBlob(blob, password);
-            blob = enc.blob;
-            cipherMeta = JSON.stringify(enc.meta);
-            passwordHash = await downloadPasswordHash(password);
-        } finally {
-            stopEncrypt();
+        if (password) {
+            const zipSize = blob.size;
+            const stopEncrypt = progress.pulse(
+                "encrypt",
+                zipSize,
+                translate("state.working"),
+            );
+            try {
+                await progress.paint();
+                const enc = await encryptBlob(blob, password);
+                blob = enc.blob;
+                cipherMeta = JSON.stringify(enc.meta);
+                passwordHash = await downloadPasswordHash(password);
+            } finally {
+                stopEncrypt();
+            }
+            progress.done("encrypt", zipSize);
         }
-        progress.done("encrypt", zipSize);
         if (maxBytes && blob.size > maxBytes) {
             const msg = translate("upload.tooLarge", {
                 actual: fmtBytes(blob.size),
@@ -484,9 +486,11 @@ form.onsubmit = async (event) => {
             out.append("security_warning", fd.get("security_warning") || "0");
             out.append("admin_message", fd.get("admin_message") || "");
         }
-        out.append("encrypted", "1");
-        out.append("password_hash", passwordHash);
-        out.append("cipher_meta", cipherMeta);
+        out.append("encrypted", password ? "1" : "0");
+        if (password) {
+            out.append("password_hash", passwordHash);
+            out.append("cipher_meta", cipherMeta);
+        }
         out.append("zip_manifest", "[]");
         out.append("blob", blob, "share.blob");
         const json = await uploadFormData(out, blob.size);

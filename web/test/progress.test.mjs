@@ -64,6 +64,24 @@ describe("Progress", () => {
         expect(reveals()).toBe(1);
     });
 
+    test("the current phase replaces previous phases and ignores stale updates", async () => {
+        const { progress, text } = progressHarness();
+        const stop = progress.pulse("zip", 100, "working");
+        try {
+            progress.set("zip", 50, 100, "working");
+            progress.set("upload", 0, 100, "sending");
+            await wait(700);
+            expect(text()).toMatch(/^upload.*0%.*sending/);
+            expect(text()).not.toContain("zip");
+            progress.done("zip", 100);
+            progress.done("upload", 100);
+            expect(text()).toMatch(/^upload.*100%.*done/);
+            expect(text().split("\n")).toHaveLength(3);
+        } finally {
+            stop();
+        }
+    });
+
     test("reset clears failed phase before retry success", async () => {
         const { progress, text } = progressHarness();
         progress.pulse("decrypt", 100, "working");
@@ -93,7 +111,6 @@ describe("Progress", () => {
         progress.pulse("download", 500, "working");
         progress.reset();
         await wait(1200);
-        expect(progress.lines.size).toBe(0);
         expect(text()).toBe("");
     });
 

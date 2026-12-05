@@ -72,6 +72,7 @@ func New(a *app.App) http.Handler {
 	r.Get("/s/{id}", h.sharePage)
 	r.Post("/api/v0/upload", h.apiUploadPost)
 	r.Post("/api/v0/list", h.apiPrivateListPost)
+	r.Get("/api/v0/download/{id}", h.apiDownloadGet)
 	r.Post("/api/v0/download/{id}", h.apiDownloadPost)
 	r.Get("/admin/login", h.adminLoginPage)
 	r.Post("/admin/login", h.adminLoginPost)
@@ -147,7 +148,7 @@ func (h *Handler) apiPage(w http.ResponseWriter, r *http.Request) {
 // sharePage renders one share, preserving expired status and hiding purged shares.
 func (h *Handler) sharePage(w http.ResponseWriter, r *http.Request) {
 	s, ok := h.getShare(chi.URLParam(r, "id"))
-	if !ok || !s.Encrypted || s.DownloadPasswordHash == "" {
+	if !ok || (!s.HasDownloadVerifier() && !s.IsPlainZIP()) {
 		h.notFoundPage(w, r)
 		return
 	}

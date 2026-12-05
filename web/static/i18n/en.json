@@ -4,8 +4,8 @@
 		"footer": "Nothing in this village belongs to the chief either."
 	},
 	"remark": {
-		"archive": "The chief guards it without peeking",
-		"upload": "Once packed, even the chief cannot open it",
+		"archive": "Unpack a bundle from the village storehouse",
+		"upload": "Set a password to seal your bundle",
 		"api": "Machines are residents too",
 		"admin": "Chief only. Out!",
 		"error": "Lost? Tsk tsk.."
@@ -23,12 +23,12 @@
 		"archiveListTitle": "Archive List",
 		"noArchives": "no public archives.",
 		"usageTitle": "Usage Guide",
-		"uploadSummary": "Upload one client-encrypted ZIP as multipart/form-data.",
-		"uploadFields": "Required: blob, password_hash, encrypted=1, cipher_meta. Optional: title, visibility, private_key, expiry_hours. Admin only: security_warning, admin_message (requires a session and CSRF token).",
+		"uploadSummary": "Upload one ZIP as multipart/form-data, with or without client-side encryption.",
+		"uploadFields": "Required: blob and encrypted. Use encrypted=1 with password_hash and cipher_meta, or encrypted=0 with neither. Optional: title, visibility, private_key, expiry_hours. Admin only: security_warning, admin_message (requires a session and CSRF token).",
 		"listSummary": "Send private_key as JSON or form data to return matching active private archives.",
 		"passwordHashTitle": "Password Hash",
 		"passwordHashSummary": "Uploads and downloads accept only the Base64-encoded SHA-256 password hash below.",
-		"downloadSummary": "Send password_hash as JSON or form data. A successful response returns the encrypted archive payload.",
+		"downloadSummary": "Use GET for an unencrypted ZIP. For an encrypted archive, send password_hash as JSON or form data with POST.",
 		"downloadPolicy": "More than 10 failed password requests from one IP in one minute trigger a persistent 23–29 hour ban."
 	},
 	"time": { "secondsSuffix": "s." },
@@ -48,7 +48,7 @@
 		"privateKeyLabel": "Private key",
 		"privateKeyPlaceholder": "share with people who know this key",
 		"passwordLabel": "Password",
-		"passwordPlaceholder": "required encryption password",
+		"passwordPlaceholder": "Leave blank to share without encryption",
 		"expiryLabel": "Expiry",
 		"securityWarning": "Security warning",
 		"adminMessage": "Message from admin (optional)",

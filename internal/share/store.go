@@ -45,7 +45,7 @@ func (s *Store) Get(id string) (Share, bool) {
 // ListPublic returns up to 100 active public shares.
 func (s *Store) ListPublic(active ActiveRule) []Share {
 	return s.query(s.Client.Share.Query().
-		Where(active.Predicate(), entshare.VisibilityEQ("public"), entshare.EncryptedEQ(true), entshare.DownloadPasswordHashNotNil()).
+		Where(active.Predicate(), entshare.VisibilityEQ("public"), downloadable()).
 		Order(ent.Desc(entshare.FieldCreatedAt)).
 		Limit(100))
 }
@@ -54,7 +54,7 @@ func (s *Store) ListPublic(active ActiveRule) []Share {
 // Used by the private-key lookup flow.
 func (s *Store) ListByKey(active ActiveRule, keyHash string) []Share {
 	return s.query(s.Client.Share.Query().
-		Where(active.Predicate(), entshare.VisibilityEQ("private"), entshare.PrivateKeyHashEQ(keyHash), entshare.EncryptedEQ(true), entshare.DownloadPasswordHashNotNil()).
+		Where(active.Predicate(), entshare.VisibilityEQ("private"), entshare.PrivateKeyHashEQ(keyHash), downloadable()).
 		Order(ent.Desc(entshare.FieldCreatedAt)).
 		Limit(100))
 }
@@ -81,11 +81,16 @@ func (s *Store) WithExpiry() []Share {
 		Where(entshare.PurgedAtIsNil(), entshare.ExpiresAtNotNil()))
 }
 
-// WithoutDownloadProtection returns Shares that cannot satisfy current payload policy.
+func downloadable() predicate.Share {
+	return entshare.Or(
+		entshare.And(entshare.EncryptedEQ(true), entshare.DownloadPasswordHashNotNil(), entshare.DownloadPasswordHashNEQ("")),
+		entshare.And(entshare.EncryptedEQ(false), entshare.DownloadPasswordHashIsNil(), entshare.CipherMetaNotNil(), entshare.CipherMetaEQ(PlainZIPMarker)),
+	)
+}
+
+// WithoutDownloadProtection returns invalid legacy rows, not explicit plain ZIPs.
 func (s *Store) WithoutDownloadProtection() []Share {
-	return s.query(s.Client.Share.Query().Where(
-		entshare.Or(entshare.EncryptedEQ(false), entshare.DownloadPasswordHashIsNil()),
-	))
+	return s.query(s.Client.Share.Query().Where(entshare.Not(downloadable())))
 }
 
 // CountActive counts active shares.

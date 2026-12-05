@@ -69,12 +69,16 @@ let downloadCleanup = () => {};
 async function fetchBlobWithProgress(id, password, fallbackTotal) {
     progress.set("download", 0, fallbackTotal, translate("state.fetching"));
     await progress.paint();
-    const passwordHash = await downloadPasswordHash(password);
-    const res = await fetch(`/api/v0/download/${id}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password_hash: passwordHash }),
-    });
+    const options = encrypted
+        ? {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                  password_hash: await downloadPasswordHash(password),
+              }),
+          }
+        : undefined;
+    const res = await fetch(`/api/v0/download/${id}`, options);
     debugLog("blob-response", {
         status: res.status,
         ok: res.ok,
@@ -82,7 +86,7 @@ async function fetchBlobWithProgress(id, password, fallbackTotal) {
         contentType: res.headers.get("content-type") || "",
         fallbackTotal,
     });
-    if (res.status === 401) {
+    if (encrypted && res.status === 401) {
         throw new ArchiveError(
             ArchiveErrorCode.WrongPassword,
             translate("archiveError.wrongPassword"),
@@ -523,7 +527,7 @@ function failurePhase(err) {
         return "decrypt";
     }
     if (err?.code === ArchiveErrorCode.CorruptArchive) return "unzip";
-    return progress.order.at(-1) || "download";
+    return progress.phase || "download";
 }
 
 loadBtn.onclick = loadEntries;

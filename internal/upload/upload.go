@@ -110,18 +110,28 @@ func (u *Uploader) Do(req Request) (Result, error) {
 	if !req.Admin && (securityWarning || adminMessage != "") {
 		return Result{}, ErrAdminRequired
 	}
-	clientEncrypted := req.EncryptedFlag == "1" || req.EncryptedFlag == "true"
-	if !clientEncrypted {
+	var clientEncrypted bool
+	encryption := "none"
+	cipherMeta := share.PlainZIPMarker
+	switch req.EncryptedFlag {
+	case "1", "true":
+		clientEncrypted = true
+		encryption, cipherMeta = "client", req.CipherMeta
+		if !validCipherMeta(cipherMeta) {
+			return Result{}, ErrEncryptionRequired
+		}
+		if req.DownloadPasswordHash == "" {
+			return Result{}, ErrPasswordHashRequired
+		}
+		if !auth.ValidPasswordHash(req.DownloadPasswordHash) {
+			return Result{}, ErrPasswordHashInvalid
+		}
+	case "0", "false":
+		if req.DownloadPasswordHash != "" || req.CipherMeta != "" {
+			return Result{}, ErrEncryptionRequired
+		}
+	default:
 		return Result{}, ErrEncryptionRequired
-	}
-	if !validCipherMeta(req.CipherMeta) {
-		return Result{}, ErrEncryptionRequired
-	}
-	if req.DownloadPasswordHash == "" {
-		return Result{}, ErrPasswordHashRequired
-	}
-	if !auth.ValidPasswordHash(req.DownloadPasswordHash) {
-		return Result{}, ErrPasswordHashInvalid
 	}
 	vis := req.Visibility
 	if vis != "private" {
@@ -134,7 +144,6 @@ func (u *Uploader) Do(req Request) (Result, error) {
 		}
 		keyHash = auth.HMACKey(u.Cfg.AppSecret, req.PrivateKey)
 	}
-	enc := 1
 	expHours, _ := strconv.Atoi(req.ExpiryHours)
 	if expHours <= 0 {
 		expHours = 6
@@ -163,20 +172,21 @@ func (u *Uploader) Do(req Request) (Result, error) {
 
 	// Serialize password-verifier KDFs behind capacity reservation so anonymous
 	// uploads cannot run unbounded bcrypt work in parallel or while storage is full.
-	hashMu.Lock()
-	downloadPasswordVerifier, err := auth.HashPasswordHash(req.DownloadPasswordHash)
-	if err != nil {
+	var downloadPasswordVerifier string
+	if clientEncrypted {
+		hashMu.Lock()
+		verifier, err := auth.HashPasswordHash(req.DownloadPasswordHash)
 		hashMu.Unlock()
-		return Result{}, ErrStore
+		if err != nil {
+			return Result{}, ErrStore
+		}
+		downloadPasswordVerifier = verifier
 	}
-	reader := req.Reader
-	cipherMeta := req.CipherMeta
-	hashMu.Unlock()
 
-	// Stage encrypted bytes without holding capacity/storage locks. Slow clients
+	// Stage archive bytes without holding capacity/storage locks. Slow clients
 	// cannot block unrelated uploads or reconciliation while sending a blob.
 	id := storage.UUID()
-	stagedPath, sum, size, err := storage.Stage(u.Cfg.BlobDir, id, reader, reservation)
+	stagedPath, sum, size, err := storage.Stage(u.Cfg.BlobDir, id, req.Reader, reservation)
 	if err != nil {
 		if errors.Is(err, ErrInvalidBody) {
 			return Result{}, ErrInvalidBody
@@ -190,8 +200,11 @@ func (u *Uploader) Do(req Request) (Result, error) {
 		return Result{}, ErrStore
 	}
 	defer storage.RemoveBlobBestEffort(stagedPath)
-	if size < 16 {
+	if clientEncrypted && size < 16 {
 		return Result{}, ErrEncryptionRequired
+	}
+	if size == 0 {
+		return Result{}, ErrInvalidBody
 	}
 
 	capMu.Lock()
@@ -214,7 +227,7 @@ func (u *Uploader) Do(req Request) (Result, error) {
 	// Insert metadata; roll back blob on failure.
 	sh := share.Share{
 		ID: id, Title: title, Visibility: vis, PrivateKeyHash: keyHash, DownloadPasswordHash: downloadPasswordVerifier,
-		Encrypted: enc == 1, CipherMeta: cipherMeta, ZipManifest: "[]",
+		Encrypted: clientEncrypted, CipherMeta: cipherMeta, ZipManifest: "[]",
 		SecurityWarning: securityWarning, AdminMessage: adminMessage,
 		Size: size, BlobPath: path, BlobSHA256: sum, UploaderIP: ip,
 		ExpiresAt: sql.NullString{String: exp, Valid: true},
@@ -223,10 +236,10 @@ func (u *Uploader) Do(req Request) (Result, error) {
 		storage.RemoveBlobBestEffort(path)
 		return Result{}, ErrStore
 	}
-	audit.Log(u.DB, "public", ip, "upload", id, fmt.Sprintf("size=%d visibility=%s encrypted=%d encryption=client", size, vis, enc))
+	audit.Log(u.DB, "public", ip, "upload", id, fmt.Sprintf("size=%d visibility=%s encryption=%s", size, vis, encryption))
 	return Result{
 		ID: id, URL: "/s/" + id, DownloadURL: "/api/v0/download/" + id,
-		Size: size, ExpiresAt: exp, CipherMeta: cipherMeta, Encryption: "client",
+		Size: size, ExpiresAt: exp, CipherMeta: req.CipherMeta, Encryption: encryption,
 		SecurityWarning: securityWarning, AdminMessage: adminMessage,
 	}, nil
 }

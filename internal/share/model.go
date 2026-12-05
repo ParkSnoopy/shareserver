@@ -20,10 +20,21 @@ type Share struct {
 }
 
 const (
+	// PlainZIPMarker distinguishes explicit plaintext uploads from legacy rows.
+	PlainZIPMarker = "plain-zip-v1"
+
 	StatusActive  = "active"
 	StatusExpired = "expired"
 	StatusPurged  = "purged"
 )
+
+func (s Share) IsPlainZIP() bool {
+	return !s.Encrypted && s.DownloadPasswordHash == "" && s.CipherMeta == PlainZIPMarker
+}
+
+func (s Share) HasDownloadVerifier() bool {
+	return s.Encrypted && s.DownloadPasswordHash != ""
+}
 
 // ActiveRule is the single in-process definition of an active Share:
 // non-purged and not expired at one instant.

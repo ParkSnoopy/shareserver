@@ -1,17 +1,18 @@
 # shareserver
 
 A small, terminal-style file share web app in Go with server-rendered pages and local assets.  
-Clients ZIP and encrypt payloads before upload; the server stores opaque ciphertext and metadata through Ent on SQLite.  
-Shares support public or unlisted discovery, password-gated downloads, expiry, and administrative management.  
+Clients ZIP files before upload and encrypt the archive if a password is set.
+Shares support public or unlisted discovery, optional password protection, expiry, and administrative management.
 
 ## API
 
 | Method | Route | Interface |
 | --- | --- | --- |
 | `GET` | `/api/` | HTML public archive list and concise API contract |
-| `POST` | `/api/v0/upload` | Ordered multipart upload of a client-encrypted ZIP |
+| `POST` | `/api/v0/upload` | Ordered multipart upload of a plain or client-encrypted ZIP |
 | `POST` | `/api/v0/list` | Body-only private archive discovery |
 | `POST` | `/api/v0/download/{uuid}` | Password-hash-authorized ciphertext response |
+| `GET` | `/api/v0/download/{uuid}` | Plain ZIP download; never serves encrypted shares |
 
 See the [API reference](./docs/LLM_WIKI.md#public-route-inventory) for transport, authorization, payload formats, limits, and retry behavior.  
 

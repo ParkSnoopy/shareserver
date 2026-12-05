@@ -29,7 +29,7 @@ const (
 
 var errUploadFieldTooLarge = errors.New("upload field too large")
 
-// apiUploadPost accepts a client-encrypted archive and delegates storage policy to upload.
+// apiUploadPost accepts an archive and delegates storage policy to upload.
 func (h *Handler) apiUploadPost(w http.ResponseWriter, r *http.Request) {
 	if !h.secureRequest(r) {
 		http.Error(w, "HTTPS required", http.StatusUpgradeRequired)
@@ -112,11 +112,15 @@ func (h *Handler) apiUploadPost(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
+	var cipherMeta json.RawMessage
+	if res.CipherMeta != "" {
+		cipherMeta = json.RawMessage(res.CipherMeta)
+	}
 	w.WriteHeader(http.StatusCreated)
 	_ = json.NewEncoder(w).Encode(map[string]any{
 		"id": res.ID, "url": res.URL, "download_url": res.DownloadURL,
 		"size": res.Size, "expires_at": res.ExpiresAt,
-		"cipher_meta": json.RawMessage(res.CipherMeta), "encryption": res.Encryption,
+		"cipher_meta": cipherMeta, "encryption": res.Encryption,
 		"security_warning": res.SecurityWarning, "admin_message": res.AdminMessage,
 	})
 }
@@ -151,7 +155,10 @@ func (h *Handler) apiPrivateListPost(w http.ResponseWriter, r *http.Request) {
 	archives := make([]privateArchiveResponse, 0, len(matches))
 	for _, match := range matches {
 		cipherMeta := json.RawMessage(match.CipherMeta)
-		if !json.Valid(cipherMeta) {
+		encryption := "client"
+		if match.IsPlainZIP() {
+			encryption, cipherMeta = "none", nil
+		} else if !json.Valid(cipherMeta) {
 			cipherMeta = json.RawMessage(`{}`)
 		}
 		expiresAt := ""
@@ -161,7 +168,7 @@ func (h *Handler) apiPrivateListPost(w http.ResponseWriter, r *http.Request) {
 		archives = append(archives, privateArchiveResponse{
 			ID: match.ID, Title: match.Title, URL: "/s/" + match.ID,
 			DownloadURL: "/api/v0/download/" + match.ID,
-			ExpiresAt:   expiresAt, CreatedAt: match.CreatedAt, Encryption: "client",
+			ExpiresAt:   expiresAt, CreatedAt: match.CreatedAt, Encryption: encryption,
 			Size: match.Size, CipherMeta: cipherMeta,
 			SecurityWarning: match.SecurityWarning, AdminMessage: match.AdminMessage,
 		})
@@ -173,7 +180,7 @@ func (h *Handler) apiPrivateListPost(w http.ResponseWriter, r *http.Request) {
 
 // uploadParts reads metadata in memory and returns the blob as a live stream.
 // The blob must follow its metadata, as emitted by the web client and curl
-// example, so metadata is validated before encrypted payload bytes are stored.
+// example, so metadata is validated before payload bytes are stored.
 func uploadParts(r *http.Request) (map[string]string, io.ReadCloser, string, error) {
 	reader, err := r.MultipartReader()
 	if err != nil {
@@ -245,6 +252,20 @@ func (p *uploadPart) Read(buffer []byte) (int, error) {
 	return n, err
 }
 
+// apiDownloadGet serves only ZIPs explicitly uploaded without encryption.
+func (h *Handler) apiDownloadGet(w http.ResponseWriter, r *http.Request) {
+	if !h.secureRequest(r) {
+		http.Error(w, "HTTPS required", http.StatusUpgradeRequired)
+		return
+	}
+	s, ok := h.getShare(chi.URLParam(r, "id"))
+	if !ok || !s.IsPlainZIP() {
+		http.NotFound(w, r)
+		return
+	}
+	h.serveArchive(w, r, s, "application/zip", ".zip")
+}
+
 // apiDownloadPost verifies the separately stored password hash before exposing
 // any encrypted payload bytes. It never decrypts the client ciphertext.
 func (h *Handler) apiDownloadPost(w http.ResponseWriter, r *http.Request) {
@@ -283,17 +304,20 @@ func (h *Handler) apiDownloadPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s, ok := h.getShare(target)
-	passwordMatches := ok && auth.CheckPasswordHash(s.DownloadPasswordHash, passwordHash)
-	if !ok || !s.Encrypted || s.DownloadPasswordHash == "" || !passwordMatches {
+	if !ok || !s.HasDownloadVerifier() || !auth.CheckPasswordHash(s.DownloadPasswordHash, passwordHash) {
 		deny()
 		return
 	}
+	h.serveArchive(w, r, s, "application/octet-stream", ".payload")
+}
+
+func (h *Handler) serveArchive(w http.ResponseWriter, r *http.Request, s share.Share, contentType, extension string) {
 	if !share.ActiveAt(requestTime(r)).IsActive(s) {
 		http.Error(w, "expired", http.StatusGone)
 		return
 	}
-	w.Header().Set("Content-Type", "application/octet-stream")
-	w.Header().Set("Content-Disposition", `attachment; filename="`+s.ID+`.payload"`)
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+s.ID+extension+`"`)
 	w.Header().Set("Cache-Control", "no-store")
 	http.ServeFile(w, r, s.BlobPath)
 }
