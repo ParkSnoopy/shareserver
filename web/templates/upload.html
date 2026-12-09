@@ -233,6 +233,14 @@
                 </select>
             </div>
 
+            <pre
+                id="progress"
+                class="progress-output"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+                hidden
+            ></pre>
             <button type="submit" class="primary-action-button field-lg">
                 <span data-i18n="upload.start">{{ .T "upload.start" }}</span>
             </button>
@@ -242,11 +250,6 @@
     <div class="editor-line" aria-hidden="true">
         <span class="line-gutter">--</span>
         <div class="section-rule"></div>
-    </div>
-
-    <div class="editor-line">
-        <span class="line-gutter" aria-hidden="true"></span>
-        <pre id="progress" class="progress-output"></pre>
     </div>
 
     <div class="editor-line">

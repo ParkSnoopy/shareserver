@@ -19,6 +19,8 @@ const privateKeyRow = document.getElementById("privateKeyRow");
 
 const progress = new Progress(document.getElementById("progress"));
 const result = document.getElementById("result");
+const submit = form.querySelector('button[type="submit"]');
+const submitLabel = submit.querySelector("[data-i18n]");
 const clip = document.getElementById("clip");
 const clipbox = document.getElementById("clipbox");
 const clipCollapse = document.getElementById("clipCollapse");
@@ -355,18 +357,31 @@ clipbox.addEventListener("paste", (event) => {
 function uploadFormData(out, size) {
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
-        xhr.open("POST", "/api/v0/upload");
-        const csrf = form.elements.csrf?.value || "";
-        if (csrf) xhr.setRequestHeader("X-CSRF-Token", csrf);
+        // Register before open: some browsers miss upload events otherwise.
         xhr.upload.onprogress = (event) => {
-            const loaded = event.lengthComputable
-                ? Math.min(event.loaded, size)
-                : 0;
+            const loaded = Math.min(event.loaded, size);
             progress.set("upload", loaded, size, translate("state.sending"));
+        };
+        xhr.upload.onload = () => {
+            // Sending all bytes is not confirmation that the share was saved.
+            progress.set("upload", size, size, translate("state.working"));
         };
         xhr.onload = () => {
             if (xhr.status >= 200 && xhr.status < 300) {
-                resolve(JSON.parse(xhr.responseText));
+                try {
+                    const json = JSON.parse(xhr.responseText);
+                    const url = new URL(json.url, location.origin);
+                    if (
+                        typeof json.url !== "string" ||
+                        url.origin !== location.origin ||
+                        !url.pathname.startsWith("/s/")
+                    ) {
+                        throw Error("invalid upload URL");
+                    }
+                    resolve(url.href);
+                } catch (err) {
+                    reject(err);
+                }
                 return;
             }
             progress.set(
@@ -386,15 +401,22 @@ function uploadFormData(out, size) {
             );
         };
         xhr.onerror = () => reject(Error("upload network error"));
+        xhr.onabort = () => reject(Error("upload aborted"));
+        xhr.open("POST", "/api/v0/upload");
+        const csrf = form.elements.csrf?.value || "";
+        if (csrf) xhr.setRequestHeader("X-CSRF-Token", csrf);
         xhr.send(out);
     });
 }
 
 form.onsubmit = async (event) => {
     event.preventDefault();
-    const submit = form.querySelector('button[type="submit"]');
     if (submit.disabled) return;
     submit.disabled = true;
+    submit.setAttribute("aria-busy", "true");
+    submitLabel.dataset.i18n = "state.working";
+    submitLabel.textContent = translate("state.working");
+    let uploaded = false;
     result.textContent = "";
     progress.reset();
     try {
@@ -472,6 +494,8 @@ form.onsubmit = async (event) => {
             throw Error(msg);
         }
         progress.set("upload", 0, blob.size, translate("state.sending"));
+        submitLabel.dataset.i18n = "state.sending";
+        submitLabel.textContent = translate("state.sending");
         await progress.paint();
         const out = new FormData();
         for (const key of [
@@ -493,9 +517,16 @@ form.onsubmit = async (event) => {
         }
         out.append("zip_manifest", "[]");
         out.append("blob", blob, "share.blob");
-        const json = await uploadFormData(out, blob.size);
+        const url = await uploadFormData(out, blob.size);
+        uploaded = true;
         progress.done("upload", blob.size);
-        result.innerHTML = `<a class="cmd" href="${json.url}">${location.origin}${json.url}</a>`;
+        // Keep a usable link if navigation is delayed, without enabling a repeat.
+        const link = document.createElement("a");
+        link.className = "cmd";
+        link.href = url;
+        link.textContent = url;
+        result.replaceChildren(link);
+        location.replace(url);
     } catch (err) {
         const msg = err.message || String(err);
         if (
@@ -506,7 +537,10 @@ form.onsubmit = async (event) => {
         }
         result.textContent = msg;
     } finally {
-        submit.disabled = false;
+        submit.removeAttribute("aria-busy");
+        submit.disabled = uploaded;
+        submitLabel.dataset.i18n = uploaded ? "state.done" : "upload.start";
+        submitLabel.textContent = translate(submitLabel.dataset.i18n);
     }
 };
 

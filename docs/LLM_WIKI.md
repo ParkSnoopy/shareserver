@@ -659,6 +659,12 @@ of multipart overhead. The authoritative code is in
 ### Download notices
 
 The [upload page](../web/templates/upload.html) packs selected files, typed text, and pasted media into one ZIP. A blank password skips encryption.
+
+Progress appears beside the upload button, which stays disabled throughout the
+operation and after success. Upload byte events are optional: the sending state
+remains visible even when the browser provides no intermediate updates. Once the
+server confirms creation, the browser replaces the upload page with the returned
+share URL; sending all bytes alone does not trigger navigation.
 Administrators may independently enable the sensitive-information warning and enter an optional message for that Share.
 The [share page](../web/templates/share.html) displays both enabled notices to every visitor above the password/download controls, including on reload and for private Share links.
 Messages render as escaped plain text with line breaks preserved.
