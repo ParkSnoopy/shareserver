@@ -1,0 +1,24 @@
+--- a/web/js/main.ts
++++ b/web/js/main.ts
+@@ -1,5 +1,6 @@
+ import { waitForExtensions } from "@lib/extensions";
+ import algorithms from "./algorithms";
++import { recoverChallenge, resetChallengeRecovery } from "./lib/recovery.mjs";
+ import { fetchWithBackoff } from "./lib/backoff";
+ import { g, u, j } from "@lib/xeact.mjs";
+ 
+@@ -213,6 +214,7 @@
+     console.log({ hash, nonce });
+ 
+     await waitForExtensions();
++    resetChallengeRecovery();
+ 
+     if (userReadDetails) {
+       const container: HTMLDivElement = document.getElementById(
+@@ -268,5 +270,6 @@
+       statusMsg: `${t("calculation_error_msg")} ${err.message}`,
+       imageSrc: imageURL("reject", anubisVersion, basePrefix),
+     });
++    recoverChallenge(basePrefix, anubisVersion);
+   }
+ })();

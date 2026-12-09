@@ -47,10 +47,12 @@ func TestContainerGateway(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	anubisCopy := regexp.MustCompile(`(?m)^COPY --from=\S+ /ko-app/anubis (/\S+)$`).FindSubmatch(dockerfile)
-	if len(anubisCopy) != 2 {
+	anubisCopies := regexp.MustCompile(`(?m)^COPY --from=\S+ /ko-app/anubis (/\S+)$`).FindAllSubmatch(dockerfile, -1)
+	if len(anubisCopies) == 0 {
 		t.Fatal("Dockerfile must install the packaged Anubis executable")
 	}
+	// The final copy installs the runtime binary, after any build-stage copies.
+	anubisCopy := anubisCopies[len(anubisCopies)-1]
 	for _, mode := range []string{"direct", "proxy", "railway", "railway-direct", "custom-key"} {
 		t.Run(mode, func(t *testing.T) {
 			direct := mode == "direct" || mode == "railway-direct"
@@ -265,8 +267,8 @@ func TestContainerGateway(t *testing.T) {
 			if status, body := request("POST", "/", "curl/8", "{}"); status != 200 || !strings.Contains(body, `id="anubis_challenge"`) {
 				t.Fatal("the browser root must be challenged for POST too")
 			}
-			if status, _ := request("GET", "/.within.website/x/cmd/anubis/static/js/main.mjs", "curl/8", ""); status != 200 {
-				t.Fatal("challenge JavaScript must remain accessible")
+			if status, script := request("GET", "/.within.website/x/cmd/anubis/static/js/main.mjs", "curl/8", ""); status != 200 || !strings.Contains(script, "anubis-retry") {
+				t.Fatal("challenge JavaScript must remain accessible with connection recovery")
 			}
 			// A cookie-less favicon response can arrive (or be replayed) after
 			// pass-challenge. Its headers must not delete the newly issued cookie.

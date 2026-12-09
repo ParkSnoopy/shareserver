@@ -1,6 +1,6 @@
-name: Create and publish a Docker image
+name: Create and Publish Docker Images
 
-# Runs whenever main changes and publishes both installed-version and latest image tags.
+# Publish standard and API-enabled images together on the existing branches.
 on:
   push:
     branches: ['main', 'prev']
@@ -10,12 +10,47 @@ env:
   REGISTRY: ghcr.io
   IMAGE_NAME: parksnoopy/shareserver
 
-# There is a single job in this workflow. It's configured to run on the latest available version of Ubuntu.
 jobs:
-  build-and-push-image:
+  version:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
 
-    # Sets the permissions granted to the `GITHUB_TOKEN` for the actions in this job.
+    steps:
+      - name: actions/checkout@v7 - Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          token: ${{ github.token }}
+
+      - name: bash - Read and Validate Application Version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(go run ./cmd/shareserver --version)"
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            printf 'invalid application version: %s\n' "$VERSION" >&2
+            exit 1
+          fi
+          printf 'version=%s\n' "$VERSION" >> "$GITHUB_OUTPUT"
+
+  build-and-push-image:
+    name: Build and Publish (${{ matrix.variant }})
+    needs: version
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: standard
+            suffix: ''
+            build-tags: ''
+          - variant: api
+            suffix: '-api'
+            build-tags: api
+
     permissions:
       contents: read
       packages: write
@@ -23,23 +58,13 @@ jobs:
       id-token: write
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-
-      - name: Read and validate application version
-        id: version
-        shell: bash
-        run: |
-          set -euo pipefail
-          VERSION="$(go run ./cmd/shareserver --version)"
-          if [[ ! "${VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            printf 'invalid application version: %s\n' "${VERSION}" >&2
-            exit 1
-          fi
-          printf 'version=%s\n' "${VERSION}" >> "${GITHUB_OUTPUT}"
+      - name: actions/checkout@v7 - Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          token: ${{ github.token }}
 
       # Uses the `docker/login-action` action to log in to the Container registry registry using the account and password that will publish the packages. Once published, the packages are scoped to the account defined here.
-      - name: Log in to the Container registry
+      - name: docker/login-action@v4 - Log In to the Container Registry
         uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
@@ -47,29 +72,31 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # This step uses [docker/metadata-action](https://github.com/docker/metadata-action#about) to extract tags and labels that will be applied to the specified image. The `id` "meta" allows the output of this step to be referenced in a subsequent step. The `images` value provides the base name for the tags and labels.
-      - name: Extract metadata (tags, labels) for Docker
+      - name: docker/metadata-action@v6 - Extract Image Metadata
         id: meta
         uses: docker/metadata-action@v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
-            type=raw,value=${{ steps.version.outputs.version }}
-            type=raw,value=latest
+            type=raw,value=${{ needs.version.outputs.version }}${{ matrix.suffix }}
+            type=raw,value=latest,enable=${{ matrix.variant == 'standard' }}
 
       # This step uses the `docker/build-push-action` action to build the image, based on your repository's `Dockerfile`. If the build succeeds, it pushes the image to GitHub Packages.
       # It uses the `context` parameter to define the build's context as the set of files located in the specified path. For more information, see [Usage](https://github.com/docker/build-push-action#usage) in the README of the `docker/build-push-action` repository.
       # It uses the `tags` and `labels` parameters to tag and label the image with the output from the "meta" step.
-      - name: Build and push Docker image
+      - name: docker/build-push-action@v7 - Build and Push Image
         id: push
         uses: docker/build-push-action@v7
         with:
           context: .
+          build-args: |
+            GO_BUILD_TAGS=${{ matrix.build-tags }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
       # This step generates an artifact attestation for the image, which is an unforgeable statement about where and how it was built. It increases supply chain security for people who consume the image. For more information, see [Using artifact attestations to establish provenance for builds](/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds).
-      - name: Generate artifact attestation
+      - name: actions/attest@v4 - Generate Image Attestation
         uses: actions/attest@v4
         with:
           subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME}}

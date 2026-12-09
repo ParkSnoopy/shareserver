@@ -54,6 +54,12 @@ The default image omits the public API. To build an API-enabled image locally,
 use `docker build --build-arg GO_BUILD_TAGS=api -t shareserver-api .`.
 This is a compile-time choice, not a runtime environment setting.
 
+The publish workflow builds both variants in parallel from the same revision and
+installed version: `ghcr.io/parksnoopy/shareserver:vX.Y.Z` without the API, and
+`ghcr.io/parksnoopy/shareserver:vX.Y.Z-api` with `GO_BUILD_TAGS=api`. The existing
+`latest` tag continues to select the standard image; the old-UI workflow is
+unchanged.
+
 ```sh
 docker run --detach \
   --name shareserver \
@@ -95,6 +101,19 @@ browser sessions, and CSRF protection for POSTs. Health probes use `/`, not an
 optional API route.
 Anubis responses to requests without an auth cookie must not clear that cookie, because a delayed or replayed favicon response can otherwise revoke a newly solved challenge and cause CSS/JavaScript requests to receive challenge HTML.
 The bundled release includes the [upstream correction](https://github.com/TecharoHQ/anubis/pull/1828) without exempting application assets from proof-of-work.
+
+The image rebuilds Anubis from the checksum-verified `v1.28.2` vendored source
+archive with the small client patch in [`container/anubis`](../container/anubis).
+It retains upstream workers, WASM, proof validation, and client-IP binding. The
+`1.28.2-shareserver-recovery1` asset version prevents reuse of the old client.
+After a calculation failure, the client offers Retry, waits for connectivity and
+a successful uncached origin probe, then reloads the original URL to obtain a
+fresh challenge (including after an IP change). Query strings and fragments are
+preserved. Automatic reloads are capped at three per tab until a solution succeeds
+or the user chooses Retry; blocked session storage allows manual retry only.
+Origin probes back off to 30 seconds and have a 10-second request timeout.
+The build stage additionally requires Go 1.27, Node.js/npm, and the upstream
+locked frontend dependencies; none of those tools enter the runtime image.
 
 `ANUBIS_DIFFICULTY` controls the fast SHA-256 challenge (default `4`, integer
 `1..64`; larger values rapidly increase client work). The backend is fixed to

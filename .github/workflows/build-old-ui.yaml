@@ -1,4 +1,4 @@
-name: Create and publish the old UI Docker image
+name: Create and Publish the Old UI Docker Image
 
 on:
   push:
@@ -18,29 +18,29 @@ jobs:
       id-token: write
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
+      - name: actions/checkout@v7 - Checkout Repository
+        uses: actions/checkout@v7
 
-      - name: Read and validate application version
+      - name: bash - Read and Validate Application Version
         id: version
         shell: bash
         run: |
           set -euo pipefail
           VERSION="$(go run ./cmd/shareserver --version)"
-          if [[ ! "${VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            printf 'invalid application version: %s\n' "${VERSION}" >&2
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            printf 'invalid application version: %s\n' "$VERSION" >&2
             exit 1
           fi
-          printf 'tag=%s-old\n' "${VERSION}" >> "${GITHUB_OUTPUT}"
+          printf 'tag=%s-old\n' "$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Log in to the Container registry
+      - name: docker/login-action@v4 - Log In to the Container Registry
         uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push Docker image
+      - name: docker/build-push-action@v7 - Build and Push Docker Image
         id: push
         uses: docker/build-push-action@v7
         with:
@@ -48,7 +48,7 @@ jobs:
           push: true
           tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.version.outputs.tag }}
 
-      - name: Generate artifact attestation
+      - name: actions/attest@v4 - Generate Artifact Attestation
         uses: actions/attest@v4
         with:
           subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}

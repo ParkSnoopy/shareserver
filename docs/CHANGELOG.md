@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fix
+- Recover failed Anubis calculations after connection loss with a fresh challenge, bounded automatic retries, and a manual Retry button, preserving proof-of-work and client-IP binding.
 - Lint and format JavaScript, CSS and HTML templates with Biome using four-space indentation; fix the reported accessibility issues, and keep pre-wrapped text and literal braces unchanged by the formatter.
 - Serve static assets under content-versioned URLs as immutable and load every module and language catalog into the browser cache after the first page loads, so later pages and a language switch need no asset requests.
 - Use the village sun drawing as the favicon (SVG with a 16–256 px ICO fallback) and remove the unused `shareserver.png` source image.
@@ -15,7 +16,9 @@
 - Count malformed admin login requests against a separate limit of 20 per minute and check the IP ban before form validation, so repeated invalid requests receive `429` instead of an unlimited stream of `401` responses.
 
 ### Update
+- Update both image workflows to `actions/checkout@v7`; retain the verified current major tags for Docker actions and image attestations.
 - Combine selected files, typed text, and pasted media in one encrypted archive without choosing an input mode.
+- Build and publish standard and API-enabled container variants in parallel under the installed-version tag and its `-api` counterpart, keeping `latest` on the standard image.
 - Replace upload and download terminal bars with saved village artwork: freehand-filtered dashed milestone roads, an ending flag, and a progress-driven car that rocks every 0.5 seconds independently of transfer updates; respect reduced motion, stop on errors in either language, and show only the selected transfer steps.
 - Make public API support opt-in with the Go `api` build tag; default builds keep all four tabs and show an X-eyed extinct resident on `/api/`, while machine endpoints return `404`.
 - Keep browser upload, download, and private lookup available without the API, using session/CSRF-protected browser operations; select matching gateway policy and API-independent health probes.
