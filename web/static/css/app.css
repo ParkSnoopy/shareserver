@@ -446,6 +446,50 @@ button.visually-disabled {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
+.transfer-journey {
+    --journey-shake-interval: 0.5s;
+    width: 100%;
+    max-width: 640px;
+    margin: 12px 0;
+}
+.journey-road {
+    width: 100%;
+    height: auto;
+}
+.journey-car {
+    transition: transform 0.5s linear;
+}
+.journey-car-shake {
+    transform-origin: 0 10px;
+}
+.transfer-journey[data-journey-state="moving"] .journey-car-shake {
+    animation: journey-rock calc(var(--journey-shake-interval) * 2)
+        steps(1, end) infinite;
+}
+.journey-status {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.transfer-journey[data-journey-state="failed"] .journey-status {
+    color: var(--red);
+}
+@keyframes journey-rock {
+    0%,
+    100% {
+        transform: rotate(-4deg);
+    }
+    50% {
+        transform: rotate(4deg);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .journey-car {
+        transition: none;
+    }
+    .transfer-journey[data-journey-state="moving"] .journey-car-shake {
+        animation: none;
+    }
+}
 .result-output:not(:empty) {
     padding: 10px;
     border: 3px solid var(--ink);

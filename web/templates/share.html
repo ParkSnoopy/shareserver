@@ -236,7 +236,22 @@
                                 {{ end }}
                             </div>
 
-                            <pre id="progress" class="progress-output"></pre>
+                            <div
+                                id="progress"
+                                class="transfer-journey"
+                                role="status"
+                                aria-live="polite"
+                                aria-atomic="true"
+                                hidden
+                            >
+                                <div data-progress-route="download,unzip" aria-hidden="true">
+                                    {{ art "download-journey" }}
+                                </div>
+                                <div data-progress-route="download,decrypt,unzip" aria-hidden="true" hidden>
+                                    {{ art "download-journey-encrypted" }}
+                                </div>
+                                <div class="journey-status" data-progress-status></div>
+                            </div>
 
                             <section
                                 id="previewPane"

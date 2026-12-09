@@ -233,14 +233,26 @@
                 </select>
             </div>
 
-            <pre
+            <div
                 id="progress"
-                class="progress-output"
+                class="transfer-journey"
                 role="status"
                 aria-live="polite"
                 aria-atomic="true"
                 hidden
-            ></pre>
+            >
+                <div data-progress-route="zip,upload" aria-hidden="true">
+                    {{ art "upload-journey" }}
+                </div>
+                <div
+                    data-progress-route="zip,encrypt,upload"
+                    aria-hidden="true"
+                    hidden
+                >
+                    {{ art "upload-journey-encrypted" }}
+                </div>
+                <div class="journey-status" data-progress-status></div>
+            </div>
             <button type="submit" class="primary-action-button field-lg">
                 <span data-i18n="upload.start">{{ .T "upload.start" }}</span>
             </button>

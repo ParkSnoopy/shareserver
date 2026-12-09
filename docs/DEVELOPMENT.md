@@ -197,6 +197,16 @@ preserve `APP_SECRET` and the data volume.
 When changing the village drawing code or its translated labels, regenerate the checked-in artwork with `bun web/generate-village.mjs`.
 The server renders the saved SVGs in the initial HTML and serves the saved frame stylesheet, so production does not need Bun or browser-side drawing code.
 
+Upload and download progress use saved plaintext/encrypted journey drawings. Dots, flag, car,
+lettering, and dashed road segments use the same seeded freehand primitives;
+the road is wobbled before its dash pattern is applied. Car translation follows
+phase completion and reported transfer bytes. Uploads reach the flag only after
+server confirmation; downloads reach it after decryption (when needed) and
+extraction. ZIP/cryptographic processing rocks in place instead of inventing byte
+progress. In `web/static/css/app.css`, `--journey-shake-interval` defaults to
+`0.5s` per tilt (`1s` per loop), independent of byte callbacks. Reduced-motion
+preferences disable rocking and translation transitions.
+
 Needs the Go toolchain declared in [the module](../go.mod) and a C toolchain
 for cgo (`go-sqlite3`). Bun is needed for the client test suite, not server runtime.
 

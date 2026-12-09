@@ -16,6 +16,7 @@
 
 ### Update
 - Combine selected files, typed text, and pasted media in one encrypted archive without choosing an input mode.
+- Replace upload and download terminal bars with saved village artwork: freehand-filtered dashed milestone roads, an ending flag, and a progress-driven car that rocks every 0.5 seconds independently of transfer updates; respect reduced motion, stop on errors in either language, and show only the selected transfer steps.
 - Make public API support opt-in with the Go `api` build tag; default builds keep all four tabs and show an X-eyed extinct resident on `/api/`, while machine endpoints return `404`.
 - Keep browser upload, download, and private lookup available without the API, using session/CSRF-protected browser operations; select matching gateway policy and API-independent health probes.
 - Add an administrator-only security-warning toggle and optional message when uploading, displayed to every visitor on that Share's download page.

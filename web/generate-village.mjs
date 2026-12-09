@@ -178,6 +178,75 @@ function heading(section, label, remark) {
     );
 }
 
+function transferJourney(phases, catalog) {
+    const start = 32;
+    const end = 328;
+    const roadY = 90;
+    let road = "";
+    for (let i = 0; i <= phases.length; i++) {
+        const from = start + ((end - start) * i) / (phases.length + 1);
+        const to = start + ((end - start) * (i + 1)) / (phases.length + 1);
+        road += line(
+            [
+                [from + 6, roadY],
+                [to - 6, roadY],
+            ],
+            {
+                sw: 2.5,
+                amp: 2.2,
+                seed: `journey-road-${i}`,
+                extra: ' stroke-dasharray="7 7"',
+            },
+        );
+    }
+    for (let i = 0; i < phases.length + 2; i++) {
+        const x = start + ((end - start) * i) / (phases.length + 1);
+        road += shape(ell(x, roadY, 6, 6), {
+            fill: C.sun,
+            sw: 3,
+            amp: 1,
+            seed: `journey-dot-${i}`,
+        });
+        if (i > 0 && i <= phases.length) {
+            const label = catalog.phase[phases[i - 1]];
+            road += text(
+                label,
+                x,
+                111 + (phases.length > 2 && i === 2 ? 24 : 0),
+                fit(label, 68, 20),
+                "#000",
+                null,
+                "middle",
+            );
+        }
+    }
+    road +=
+        line(
+            [
+                [end, roadY - 8],
+                [end, 24],
+            ],
+            {
+                sw: 3,
+                seed: "journey-flagpole",
+            },
+        ) +
+        poly(
+            [
+                [end, 24],
+                [end + 24, 35],
+                [end, 47],
+            ],
+            {
+                fill: C.sun,
+                sw: 3,
+                seed: "journey-flag",
+            },
+        );
+    road += `<g class="journey-car" data-progress-car transform="translate(${start} 65)"><g class="journey-car-shake"><g transform="scale(-1 1)">${cr.car(C.sun, "journey-car", 24)}</g></g></g>`;
+    return svg(360, phases.length > 2 ? 168 : 144, road, "journey-road");
+}
+
 const headings = {
     "share.sharesTitle": "archive",
     "upload.title": "upload",
@@ -205,6 +274,16 @@ for (const lang of ["en", "ko"]) {
     const localized = {
         logo: logo(catalog.village.name),
         ground: ground(catalog.village),
+        "upload-journey": transferJourney(["zip", "upload"], catalog),
+        "upload-journey-encrypted": transferJourney(
+            ["zip", "encrypt", "upload"],
+            catalog,
+        ),
+        "download-journey": transferJourney(["download", "unzip"], catalog),
+        "download-journey-encrypted": transferJourney(
+            ["download", "decrypt", "unzip"],
+            catalog,
+        ),
     };
     for (const section of ["archive", "upload", "api", "admin"]) {
         localized[`${section}-off`] = tab(section, catalog.nav[section], false);

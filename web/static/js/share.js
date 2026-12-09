@@ -500,6 +500,11 @@ async function loadEntries() {
             onDebug: debugLog,
         });
         progress.reset();
+        progress.plan(
+            encrypted
+                ? ["download", "decrypt", "unzip"]
+                : ["download", "unzip"],
+        );
         entries = null;
         await load();
     } catch (err) {

@@ -1,6 +1,6 @@
 import { translate } from "./i18n.js";
 
-// fmtBytes renders byte counts in compact binary units for terminal UI text.
+// fmtBytes renders byte counts in compact binary units.
 export function fmtBytes(n) {
     if (!n) return "0 B";
     const u = ["B", "KiB", "MiB", "GiB"];
@@ -18,6 +18,10 @@ export class Progress {
     // constructor binds progress rendering to one DOM element.
     constructor(el) {
         this.el = el;
+        this.output = el.querySelector?.("[data-progress-status]") || el;
+        this.routes = [
+            ...(el.querySelectorAll?.("[data-progress-route]") || []),
+        ];
         this.reset();
     }
 
@@ -28,14 +32,30 @@ export class Progress {
             for (const timer of this._pulseTimers) clearInterval(timer);
         this.phase = null;
         this.finished = false;
+        this.failed = false;
         this.seen = new Set();
         this.pending = null;
         this.timer = null;
         this._pulseTimers = new Set();
         this.pulses = new Map();
         this.t0 = performance.now();
-        this.el.textContent = "";
+        this.output.textContent = "";
         this.el.hidden = true;
+        this.plan(this.routes[0]?.dataset.progressRoute.split(",") || []);
+        if (this.route) this.el.dataset.journeyState = "idle";
+    }
+
+    // plan chooses the saved road for the work this transfer will actually do.
+    plan(phases) {
+        this.phases = phases;
+        this.route = null;
+        for (const route of this.routes) {
+            route.hidden = route.dataset.progressRoute !== phases.join(",");
+            if (!route.hidden) this.route = route;
+            for (const car of route.querySelectorAll("[data-progress-car]")) {
+                car.setAttribute("transform", "translate(32 65)");
+            }
+        }
     }
 
     // bar renders a fixed-width text progress bar.
@@ -47,7 +67,7 @@ export class Progress {
 
     render(line) {
         this.el.hidden = false;
-        this.el.textContent = line;
+        this.output.textContent = line;
     }
 
     start(phase) {
@@ -55,6 +75,7 @@ export class Progress {
         this.phase = phase;
         this.seen.add(phase);
         this.finished = false;
+        this.failed = false;
         this.t0 = performance.now();
     }
 
@@ -67,8 +88,34 @@ export class Progress {
 
     // line formats one transfer phase with percent, bytes, and state.
     line(phase, done, total, state) {
-        const p = total ? done / total : 0;
+        const p = Math.max(0, Math.min(1, total ? done / total : 0));
         const label = translate(`phase.${phase}`);
+        if (this.route) {
+            const waiting = this.pulses.has(phase) && !this.finished;
+            const last = this.phases.indexOf(phase) === this.phases.length - 1;
+            const arrived = last && this.finished && !this.failed;
+            this.el.dataset.journeyState = this.failed
+                ? "failed"
+                : arrived
+                  ? "done"
+                  : "moving";
+            if (!this.failed) {
+                const position = arrived
+                    ? 1
+                    : (this.phases.indexOf(phase) + (waiting ? 0 : p)) /
+                      (this.phases.length + 1);
+                const x = 32 + 296 * position;
+                for (const car of this.route.querySelectorAll(
+                    "[data-progress-car]",
+                )) {
+                    car.setAttribute("transform", `translate(${x} 65)`);
+                }
+            }
+            if (this.failed && !total) return `${label} ${state}`;
+            return waiting
+                ? `${label} ${state}\n${fmtBytes(total)}`
+                : `${label} ${Math.round(p * 100)}% ${state}\n${fmtBytes(done)} / ${fmtBytes(total)}`;
+        }
         return `${label} ${Math.round(p * 100)}% ${state}\n${this.bar(p)}\n${fmtBytes(done)} / ${fmtBytes(total)}`;
     }
 
@@ -108,9 +155,10 @@ export class Progress {
     fail(phase, msg, done = 0, total = 0) {
         this.start(phase);
         this.finished = true;
+        this.failed = true;
         const state = `${translate("state.failed")}: ${msg}`;
         this.render(
-            total
+            total || this.route
                 ? this.line(phase, done, total, state)
                 : `${translate(`phase.${phase}`).padEnd(9)} ${this.bar(0)} ${state}`,
         );

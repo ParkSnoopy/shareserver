@@ -423,6 +423,9 @@ form.onsubmit = async (event) => {
         await settlePasswordInput(passwordEl, () => passwordComposing);
         const fd = new FormData(form);
         const password = passwordEl.value;
+        progress.plan(
+            password ? ["zip", "encrypt", "upload"] : ["zip", "upload"],
+        );
 
         if (
             adminMessageEl &&
@@ -529,12 +532,7 @@ form.onsubmit = async (event) => {
         location.replace(url);
     } catch (err) {
         const msg = err.message || String(err);
-        if (
-            !msg.startsWith("upload failed ") &&
-            !msg.startsWith("upload too large ")
-        ) {
-            progress.fail("upload", msg);
-        }
+        if (!progress.failed) progress.fail("upload", msg);
         result.textContent = msg;
     } finally {
         submit.removeAttribute("aria-busy");
