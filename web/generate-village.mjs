@@ -193,6 +193,7 @@ const saved = {
     cloud: art.scene("cloud1"),
     bird: art.scene("bird1"),
     garbage: art.scene("garbage"),
+    "api-extinct": svg(240, 180, at(120, 92, 3.5, cr.octopus("extinct", true))),
 };
 for (const lang of ["en", "ko"]) {
     const catalog = JSON.parse(

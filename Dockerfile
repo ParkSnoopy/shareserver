@@ -8,7 +8,8 @@ RUN apk add --no-cache build-base
 # Build server binary
 COPY . /build
 WORKDIR /build
-RUN CGO_ENABLED=1 go build -o shareserver ./cmd/shareserver
+ARG GO_BUILD_TAGS=""
+RUN CGO_ENABLED=1 go build -tags "$GO_BUILD_TAGS" -o shareserver ./cmd/shareserver
 
 # Runner
 FROM alpine:3.24
@@ -44,7 +45,7 @@ EXPOSE 8080
 
 HEALTHCHECK --interval=10s --timeout=5s --start-period=10s --retries=3 \
 	CMD wget -q -O /dev/null http://127.0.0.1:9090/healthz && \
-	    wget -q -O /dev/null http://127.0.0.1:8081/api/
+	    wget -q -O /dev/null http://127.0.0.1:8081/
 
 # Run initial script
 ENTRYPOINT ["/app/entrypoint.sh"]

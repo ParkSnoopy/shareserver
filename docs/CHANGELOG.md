@@ -16,6 +16,8 @@
 
 ### Update
 - Combine selected files, typed text, and pasted media in one encrypted archive without choosing an input mode.
+- Make public API support opt-in with the Go `api` build tag; default builds keep all four tabs and show an X-eyed extinct resident on `/api/`, while machine endpoints return `404`.
+- Keep browser upload, download, and private lookup available without the API, using session/CSRF-protected browser operations; select matching gateway policy and API-independent health probes.
 - Add an administrator-only security-warning toggle and optional message when uploading, displayed to every visitor on that Share's download page.
 - Persist both notices with safe defaults for existing Shares and enforce administrator session/CSRF authorization and bounded plain-text messages.
 

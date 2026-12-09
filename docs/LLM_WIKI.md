@@ -77,6 +77,9 @@ The container entrypoint supervises Anubis on port `8080` and Shareserver on
 `127.0.0.1:8081`. The [gateway policy](../anubis-policy.yaml) challenges every
 application route except nonempty `/api/` subpaths. `/api/` is HTML and is
 challenged; machine operations under `/api/v0/` do not need an Anubis cookie.
+That exception applies only to builds made with `-tags api`. Default builds
+select [the API-free policy](../anubis-policy-no-api.yaml), which challenges the
+disabled landing page and passes machine endpoints to the backend's `404`.
 Anubis's own challenge assets/verification routes remain accessible. Native
 execution starts only Shareserver, with default address `127.0.0.1:8081`.
 Container configuration and proxy-trust requirements are owned by the
@@ -88,6 +91,15 @@ The supervisor passes Anubis configuration through its supported environment var
 ## Public route inventory
 
 The current routes are registered in the [route table](../internal/http/router.go).
+The public API is excluded by default. Compile it with
+`go build -tags api -o shareserver ./cmd/shareserver`; Go selects
+[`api_enabled.go`](../internal/http/api_enabled.go) instead of
+[`api_disabled.go`](../internal/http/api_disabled.go). Without that tag,
+machine endpoints return `404` for every method, before session, CSRF, transport,
+or credential handling. The four navigation tabs remain visible; `GET /api/`
+instead serves a localized extinct-resident page with X-eyed artwork. No runtime
+setting enables the machine endpoints.
+All API examples below require the tagged build.
 
 | Method | Path | Purpose | Session behavior |
 | --- | --- | --- | --- |
@@ -99,17 +111,21 @@ The current routes are registered in the [route table](../internal/http/router.g
 | `GET` | `/s/{uuid}` | Render the browser Share page with current cipher metadata | Browser session route |
 | `GET` | `/` and `/s/` | Public archive browsing and private-key lookup UI | Browser session route |
 | `GET` | `/upload` | Browser ZIP/encryption upload UI | Browser session route |
-| `GET` | `/robots.txt` | Allow crawler access only to `/api/` | Sessionless |
+| `POST` | `/upload` | Browser archive upload | Browser session and CSRF protected |
+| `GET` | `/s/{uuid}/download` | Browser plain ZIP download | Browser session route |
+| `POST` | `/s/{uuid}/download` | Browser encrypted archive download | Browser session and CSRF protected |
+| `GET` | `/robots.txt` | Disallow crawling; allow `/api/` only in the tagged build | Sessionless |
 | `GET`/`POST` | `/admin/...` | Administrative login, inspection, and deletion | Browser session and CSRF protected |
 
-`GET /api/` is HTML and lists at most the 100 newest active public Shares.
+In an API-enabled build, `GET /api/` is HTML and lists at most the 100 newest active public Shares.
 It is not a public JSON lookup endpoint. Listing queries are
 defined by the [Share store](../internal/share/store.go), while the public page is
 rendered by the [API template](../web/templates/api.html). The crawler policy is
-the [robots file](../web/robots.txt).
+the build-aware `robotsTXT` handler in the route table.
 
-The API operation routes are registered only for `POST`; another method receives
-`405 Method Not Allowed`. Router-level unknown paths return `404`, but middleware
+API upload and lookup use only `POST`; downloads support plain `GET` and
+encrypted `POST`. Other methods receive `405 Method Not Allowed` when the API is
+compiled in. Router-level unknown paths return `404`, but middleware
 can reject an unsafe request before routing. Do not assume every path beginning
 with `/api/` is sessionless: only the routes recognized by `isAPIPath` and
 `isSessionlessPath` receive that treatment.
@@ -152,7 +168,10 @@ trusted reverse proxy.
 
 ### Stateless API behavior
 
-The `/api/`, upload, private-list, download, crawler-policy, `/static/`, and `/download-sw.js` routes do not create browser session rows or issue session cookies.
+The enabled `/api/` and `/api/v0/*` operation routes, crawler-policy, `/static/`,
+and `/download-sw.js` routes do not create browser session rows or issue session
+cookies. Browser upload and download routes are separate session-bound paths;
+unsafe browser requests require their session's CSRF token.
 Late asset responses therefore cannot overwrite the session cookie rotated by admin login.
 If a valid `sid` cookie already exists, the server may attach that session to the request without creating a new one.
 This behavior is implemented in [HTTP middleware](../internal/http/middleware.go).

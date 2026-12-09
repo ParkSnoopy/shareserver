@@ -23,14 +23,13 @@ import (
 
 const (
 	maxDownloadPasswordBytes = 4 << 10
-	maxPrivateKeyBytes       = 64 << 10
 	maxUploadFieldBytes      = (64 << 10) + 1
 )
 
 var errUploadFieldTooLarge = errors.New("upload field too large")
 
-// apiUploadPost accepts an archive and delegates storage policy to upload.
-func (h *Handler) apiUploadPost(w http.ResponseWriter, r *http.Request) {
+// uploadPost accepts an archive and delegates storage policy to upload.
+func (h *Handler) uploadPost(w http.ResponseWriter, r *http.Request) {
 	if !h.secureRequest(r) {
 		http.Error(w, "HTTPS required", http.StatusUpgradeRequired)
 		return
@@ -117,65 +116,15 @@ func (h *Handler) apiUploadPost(w http.ResponseWriter, r *http.Request) {
 		cipherMeta = json.RawMessage(res.CipherMeta)
 	}
 	w.WriteHeader(http.StatusCreated)
+	if isAPIPath(r.URL.Path) {
+		res.DownloadURL = "/api/v0/download/" + res.ID
+	}
 	_ = json.NewEncoder(w).Encode(map[string]any{
 		"id": res.ID, "url": res.URL, "download_url": res.DownloadURL,
 		"size": res.Size, "expires_at": res.ExpiresAt,
 		"cipher_meta": cipherMeta, "encryption": res.Encryption,
 		"security_warning": res.SecurityWarning, "admin_message": res.AdminMessage,
 	})
-}
-
-type privateArchiveResponse struct {
-	ID              string          `json:"id"`
-	Title           string          `json:"title"`
-	URL             string          `json:"url"`
-	DownloadURL     string          `json:"download_url"`
-	Size            int64           `json:"size"`
-	ExpiresAt       string          `json:"expires_at"`
-	CreatedAt       string          `json:"created_at"`
-	CipherMeta      json.RawMessage `json:"cipher_meta"`
-	Encryption      string          `json:"encryption"`
-	SecurityWarning bool            `json:"security_warning"`
-	AdminMessage    string          `json:"admin_message"`
-}
-
-// apiPrivateListPost returns active private archives matching one body-only lookup key.
-func (h *Handler) apiPrivateListPost(w http.ResponseWriter, r *http.Request) {
-	if !h.secureRequest(r) {
-		http.Error(w, "HTTPS required", http.StatusUpgradeRequired)
-		return
-	}
-	privateKey, err := requestBodyValue(r, "private_key", maxPrivateKeyBytes)
-	if err != nil {
-		http.Error(w, "invalid private key request", http.StatusBadRequest)
-		return
-	}
-	h.ReconcileBlobStore()
-	matches := h.Store.ListByKey(share.ActiveAt(requestTime(r)), h.privateHash(privateKey))
-	archives := make([]privateArchiveResponse, 0, len(matches))
-	for _, match := range matches {
-		cipherMeta := json.RawMessage(match.CipherMeta)
-		encryption := "client"
-		if match.IsPlainZIP() {
-			encryption, cipherMeta = "none", nil
-		} else if !json.Valid(cipherMeta) {
-			cipherMeta = json.RawMessage(`{}`)
-		}
-		expiresAt := ""
-		if match.ExpiresAt.Valid {
-			expiresAt = match.ExpiresAt.String
-		}
-		archives = append(archives, privateArchiveResponse{
-			ID: match.ID, Title: match.Title, URL: "/s/" + match.ID,
-			DownloadURL: "/api/v0/download/" + match.ID,
-			ExpiresAt:   expiresAt, CreatedAt: match.CreatedAt, Encryption: encryption,
-			Size: match.Size, CipherMeta: cipherMeta,
-			SecurityWarning: match.SecurityWarning, AdminMessage: match.AdminMessage,
-		})
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	_ = json.NewEncoder(w).Encode(map[string]any{"archives": archives})
 }
 
 // uploadParts reads metadata in memory and returns the blob as a live stream.
@@ -252,8 +201,8 @@ func (p *uploadPart) Read(buffer []byte) (int, error) {
 	return n, err
 }
 
-// apiDownloadGet serves only ZIPs explicitly uploaded without encryption.
-func (h *Handler) apiDownloadGet(w http.ResponseWriter, r *http.Request) {
+// downloadGet serves only ZIPs explicitly uploaded without encryption.
+func (h *Handler) downloadGet(w http.ResponseWriter, r *http.Request) {
 	if !h.secureRequest(r) {
 		http.Error(w, "HTTPS required", http.StatusUpgradeRequired)
 		return
@@ -266,9 +215,9 @@ func (h *Handler) apiDownloadGet(w http.ResponseWriter, r *http.Request) {
 	h.serveArchive(w, r, s, "application/zip", ".zip")
 }
 
-// apiDownloadPost verifies the separately stored password hash before exposing
+// downloadPost verifies the separately stored password hash before exposing
 // any encrypted payload bytes. It never decrypts the client ciphertext.
-func (h *Handler) apiDownloadPost(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) downloadPost(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	if !h.secureRequest(r) {
 		http.Error(w, "HTTPS required", http.StatusUpgradeRequired)

@@ -491,12 +491,13 @@ func TestExpiredSharePageShowsCountdownRedirect(t *testing.T) {
 	)
 }
 
-func TestAPIDownloadExpiredReturns410AfterPasswordCheck(t *testing.T) {
+func TestBrowserDownloadExpiredReturns410AfterPasswordCheck(t *testing.T) {
 	a, router := newRouter(t)
 	id := "00000000-0000-0000-0000-000000000001"
 	insertProtectedShare(t, a, id, "expired", time.Now().UTC().Add(-time.Hour).Format(time.RFC3339Nano), "correct")
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v0/download/"+id, strings.NewReader(downloadPasswordJSON("correct")))
+	req := httptest.NewRequest(http.MethodPost, "/s/"+id+"/download", strings.NewReader(downloadPasswordJSON("correct")))
+	attachBrowserSession(t, a, req)
 	req.TLS = &tls.ConnectionState{}
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
@@ -510,12 +511,13 @@ func TestAPIDownloadExpiredReturns410AfterPasswordCheck(t *testing.T) {
 	}
 }
 
-func TestAPIDownloadCorrectPasswordReturnsEncryptedPayloadWithoutWaiting(t *testing.T) {
+func TestBrowserDownloadCorrectPasswordReturnsEncryptedPayloadWithoutWaiting(t *testing.T) {
 	a, router := newRouter(t)
 	id := "00000000-0000-0000-0000-000000000002"
 	insertProtectedShare(t, a, id, "encrypted-payload", time.Now().UTC().Add(time.Hour).Format(time.RFC3339Nano), "correct")
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v0/download/"+id, strings.NewReader(downloadPasswordJSON("correct")))
+	req := httptest.NewRequest(http.MethodPost, "/s/"+id+"/download", strings.NewReader(downloadPasswordJSON("correct")))
+	attachBrowserSession(t, a, req)
 	req.TLS = &tls.ConnectionState{}
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
@@ -533,12 +535,13 @@ func TestAPIDownloadCorrectPasswordReturnsEncryptedPayloadWithoutWaiting(t *test
 	}
 }
 
-func TestAPIDownloadWrongPasswordLeaksNoPayload(t *testing.T) {
+func TestBrowserDownloadWrongPasswordLeaksNoPayload(t *testing.T) {
 	a, router := newRouter(t)
 	id := "00000000-0000-0000-0000-000000000003"
 	insertProtectedShare(t, a, id, "must-not-leak", "", "correct")
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v0/download/"+id, strings.NewReader(downloadPasswordJSON("wrong")))
+	req := httptest.NewRequest(http.MethodPost, "/s/"+id+"/download", strings.NewReader(downloadPasswordJSON("wrong")))
+	attachBrowserSession(t, a, req)
 	req.TLS = &tls.ConnectionState{}
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
@@ -629,6 +632,13 @@ func TestAPIIndexShowsArchiveListAndUsageGuide(t *testing.T) {
 	if w.Header().Get("Set-Cookie") != "" {
 		t.Fatalf("API index created session cookie: %q", w.Header().Get("Set-Cookie"))
 	}
+	if !httpx.APIEnabled {
+		assertBodyContains(t, w.Body.String(), "기계주민은 전멸했습니다", `class="api-extinct"`, `data-tab="api"`)
+		if strings.Contains(w.Body.String(), "API archive fixture") || strings.Contains(w.Body.String(), "/api/v0/") {
+			t.Fatal("disabled API page must not expose the API guide or archive listing")
+		}
+		return
+	}
 	assertBodyContains(t, w.Body.String(),
 		"창고 목록",
 		"API archive fixture",
@@ -646,7 +656,12 @@ func TestAPIIndexShowsArchiveListAndUsageGuide(t *testing.T) {
 
 func TestReaderPagesUseVillageFrame(t *testing.T) {
 	_, router := newRouter(t)
-	for path, section := range map[string]string{"/": "archive", "/upload": "upload", "/api/": "api", "/admin/login": "admin", "/s/nope": "archive"} {
+	pages := map[string]string{"/": "archive", "/upload": "upload", "/admin/login": "admin", "/s/nope": "archive"}
+	tabCount := 8
+	if httpx.APIEnabled {
+		pages["/api/"] = "api"
+	}
+	for path, section := range pages {
 		t.Run(path, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, path, nil)
 			w := httptest.NewRecorder()
@@ -671,7 +686,7 @@ func TestReaderPagesUseVillageFrame(t *testing.T) {
 				`<meta name="color-scheme" content="only light">`,
 				`href='/static/css/app.css?v=`,
 			)
-			if strings.Count(w.Body.String(), `class="d tab"`) != 8 || !strings.Contains(w.Body.String(), `class="d title"`) || strings.Contains(w.Body.String(), `/static/js/draw/`) || strings.Contains(w.Body.String(), `/static/js/village.js`) {
+			if strings.Count(w.Body.String(), `class="d tab"`) != tabCount || !strings.Contains(w.Body.String(), `class="d title"`) || strings.Contains(w.Body.String(), `/static/js/draw/`) || strings.Contains(w.Body.String(), `/static/js/village.js`) {
 				t.Fatal("navigation and headings must be delivered as finished artwork, without a browser drawing script")
 			}
 			if !regexp.MustCompile(`<a\b[^>]*data-tab="` + section + `"[^>]*aria-current="page"`).MatchString(w.Body.String()) {
@@ -748,7 +763,11 @@ func TestRobotsTxtAllowsOnlyAPIWithoutCreatingSession(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("robots.txt status = %d, want 200", w.Code)
 	}
-	if w.Body.String() != "User-agent: *\nDisallow: /\nAllow: /api/\n" {
+	want := "User-agent: *\nDisallow: /\n"
+	if httpx.APIEnabled {
+		want += "Allow: /api/\n"
+	}
+	if w.Body.String() != want {
 		t.Fatalf("robots.txt body = %q", w.Body.String())
 	}
 	if contentType := w.Header().Get("Content-Type"); !strings.HasPrefix(contentType, "text/plain") {

@@ -238,7 +238,7 @@ func (u *Uploader) Do(req Request) (Result, error) {
 	}
 	audit.Log(u.DB, "public", ip, "upload", id, fmt.Sprintf("size=%d visibility=%s encryption=%s", size, vis, encryption))
 	return Result{
-		ID: id, URL: "/s/" + id, DownloadURL: "/api/v0/download/" + id,
+		ID: id, URL: "/s/" + id, DownloadURL: "/s/" + id + "/download",
 		Size: size, ExpiresAt: exp, CipherMeta: req.CipherMeta, Encryption: encryption,
 		SecurityWarning: securityWarning, AdminMessage: adminMessage,
 	}, nil

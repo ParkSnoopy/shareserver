@@ -72,13 +72,16 @@ async function fetchBlobWithProgress(id, password, fallbackTotal) {
     const options = encrypted
         ? {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers: {
+                  "Content-Type": "application/json",
+                  "X-CSRF-Token": root.dataset.csrf,
+              },
               body: JSON.stringify({
                   password_hash: await downloadPasswordHash(password),
               }),
           }
         : undefined;
-    const res = await fetch(`/api/v0/download/${id}`, options);
+    const res = await fetch(`/s/${id}/download`, options);
     debugLog("blob-response", {
         status: res.status,
         ok: res.ok,

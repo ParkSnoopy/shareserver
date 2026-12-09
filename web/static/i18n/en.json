@@ -19,6 +19,7 @@
 		"language": "language"
 	},
 	"api": {
+		"disabledTitle": "The machine residents are extinct.",
 		"archiveListLabel": "archive list",
 		"archiveListTitle": "Archive List",
 		"noArchives": "no public archives.",

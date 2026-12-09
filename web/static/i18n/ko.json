@@ -19,6 +19,7 @@
 		"language": "언어"
 	},
 	"api": {
+		"disabledTitle": "기계주민은 전멸했습니다",
 		"archiveListLabel": "창고 목록",
 		"archiveListTitle": "창고 목록",
 		"noArchives": "공개된 보따리가 없소.",
@@ -81,7 +82,7 @@
 		"filesLabel": "파일",
 		"filesTitle": "보따리 속 파일",
 		"securityWarningTitle": "민감한 물건",
-		"securityWarning": "이 보따리에는 민감한 정보가 들어 있습니다. 남한테 보여주지 말고 몰래 간직하세요. 이건 농담 아님.",
+		"securityWarning": "이 보따리에는 민감한 정보가 들어 있습니다. 남한테 보여주지 말고 몰래 간직하세요.",
 		"adminMessage": "이장님 말씀",
 		"passwordLabel": "비밀번호",
 		"passwordPlaceholder": "비밀번호",

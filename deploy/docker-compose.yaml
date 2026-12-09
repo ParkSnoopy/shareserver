@@ -25,7 +25,7 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9090/healthz && wget -q -O /dev/null http://127.0.0.1:8081/api/"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9090/healthz && wget -q -O /dev/null http://127.0.0.1:8081/"]
       interval: 10s
       timeout: 5s
       retries: 3

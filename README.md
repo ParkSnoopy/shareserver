@@ -6,6 +6,12 @@ Shares support public or unlisted discovery, optional password protection, expir
 
 ## API
 
+API support is **disabled by default**. The API tab remains visible and opens an
+extinct-resident page; machine endpoints return `404`. Browser uploads,
+downloads, and private lookup remain available.
+Opt in at compile time with `go build -tags api -o shareserver ./cmd/shareserver`.
+The following routes exist only in that build:
+
 | Method | Route | Interface |
 | --- | --- | --- |
 | `GET` | `/api/` | HTML public archive list and concise API contract |
@@ -24,6 +30,7 @@ Run these commands from the repository root.
 ```sh
 go build -o shareserver ./cmd/shareserver
 go test ./...
+go test -tags api ./...
 bun test
 ```
 

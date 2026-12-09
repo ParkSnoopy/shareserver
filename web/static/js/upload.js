@@ -402,7 +402,7 @@ function uploadFormData(out, size) {
         };
         xhr.onerror = () => reject(Error("upload network error"));
         xhr.onabort = () => reject(Error("upload aborted"));
-        xhr.open("POST", "/api/v0/upload");
+        xhr.open("POST", "/upload");
         const csrf = form.elements.csrf?.value || "";
         if (csrf) xhr.setRequestHeader("X-CSRF-Token", csrf);
         xhr.send(out);

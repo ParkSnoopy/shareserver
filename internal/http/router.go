@@ -58,6 +58,7 @@ func New(a *app.App) http.Handler {
 	h.SiteAssets = siteAssets(a.T, static)
 	r := chi.NewRouter()
 	r.Use(h.security)
+	r.Use(h.apiBoundary)
 	r.Use(h.withClock)
 	r.Use(h.withSession)
 	r.Use(h.csrf)
@@ -68,12 +69,11 @@ func New(a *app.App) http.Handler {
 	r.Post("/", h.home)
 	r.Get("/s/", h.archivePage)
 	r.Get("/upload", h.uploadPage)
-	r.Get("/api/", h.apiPage)
+	r.Post("/upload", h.uploadPost)
 	r.Get("/s/{id}", h.sharePage)
-	r.Post("/api/v0/upload", h.apiUploadPost)
-	r.Post("/api/v0/list", h.apiPrivateListPost)
-	r.Get("/api/v0/download/{id}", h.apiDownloadGet)
-	r.Post("/api/v0/download/{id}", h.apiDownloadPost)
+	r.Get("/s/{id}/download", h.downloadGet)
+	r.Post("/s/{id}/download", h.downloadPost)
+	h.registerAPI(r)
 	r.Get("/admin/login", h.adminLoginPage)
 	r.Post("/admin/login", h.adminLoginPost)
 	r.Post("/admin/logout", h.adminLogout)
@@ -103,7 +103,11 @@ func (h *Handler) downloadServiceWorker(w http.ResponseWriter, r *http.Request) 
 func (h *Handler) robotsTXT(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("Cache-Control", "public, max-age=3600")
-	http.ServeFile(w, r, repoFile("web", "robots.txt"))
+	policy := "User-agent: *\nDisallow: /\n"
+	if APIEnabled {
+		policy += "Allow: /api/\n"
+	}
+	_, _ = w.Write([]byte(policy))
 }
 
 // home renders public archives or private-key lookup results.
@@ -137,12 +141,6 @@ func (h *Handler) archivePage(w http.ResponseWriter, r *http.Request) {
 // uploadPage renders the browser-side zip/encrypt upload form.
 func (h *Handler) uploadPage(w http.ResponseWriter, r *http.Request) {
 	h.renderUploadPage(w, r)
-}
-
-// apiPage renders public archives beside the API usage contract.
-func (h *Handler) apiPage(w http.ResponseWriter, r *http.Request) {
-	archives, _ := h.archivesForKey(r, "")
-	h.renderAPIPage(w, r, apiPageData{Archives: archives})
 }
 
 // sharePage renders one share, preserving expired status and hiding purged shares.

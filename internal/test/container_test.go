@@ -22,6 +22,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	httpx "shareserver/internal/http"
 )
 
 // TestContainerGateway exercises the shipped supervisor and policy with real binaries.
@@ -67,7 +69,7 @@ func TestContainerGateway(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer closeTestResource(t, files)
-			for _, name := range []string{"entrypoint.sh", "anubis-policy.yaml"} {
+			for _, name := range []string{"entrypoint.sh", "anubis-policy.yaml", "anubis-policy-no-api.yaml"} {
 				data, err := source.ReadFile(name)
 				if err != nil {
 					t.Fatal(err)
@@ -163,7 +165,7 @@ func TestContainerGateway(t *testing.T) {
 			client := &http.Client{Timeout: 2 * time.Second}
 			ready := false
 			for deadline := time.Now().Add(15 * time.Second); time.Now().Before(deadline); {
-				resp, err := client.Get("http://127.0.0.1:8081/api/")
+				resp, err := client.Get("http://127.0.0.1:8081/")
 				if err == nil {
 					closeTestResource(t, resp.Body)
 					health, err := client.Get("http://127.0.0.1:9090/healthz")
@@ -229,8 +231,14 @@ func TestContainerGateway(t *testing.T) {
 				return resp.StatusCode, string(data)
 			}
 			for _, agent := range []string{"", "curl/8", "Mozilla/5.0", "Googlebot", "GPTBot"} {
-				for _, path := range []string{"/", "/upload", "/api", "/api/", "/api/?q=v0/list", "/s/nope", "/admin", "/admin/login", "/static/css/app.css", "/static/js/upload.js", "/download-sw.js", "/robots.txt", "/unknown"} {
+				for _, path := range []string{"/", "/upload", "/api", "/api/", "/api/?q=v0/list", "/s/nope", "/s/nope/download", "/admin", "/admin/login", "/static/css/app.css", "/static/js/upload.js", "/download-sw.js", "/robots.txt", "/unknown"} {
 					status, body := request("GET", path, agent, "")
+					if !httpx.APIEnabled && path == "/api" {
+						if status != http.StatusNotFound || strings.Contains(body, `id="anubis_challenge"`) {
+							t.Fatalf("disabled API %s: got %d", path, status)
+						}
+						continue
+					}
 					if status != 200 || !strings.Contains(body, `id="anubis_challenge"`) {
 						t.Fatalf("%s %q: expected challenge, got %d", path, agent, status)
 					}
@@ -240,19 +248,22 @@ func TestContainerGateway(t *testing.T) {
 				if direct {
 					status = 426 // Spoofed HTTPS claims cannot authorize direct-mode requests.
 				}
+				if !httpx.APIEnabled {
+					status = http.StatusNotFound
+				}
 				got, body := request("POST", path, "curl/8", "{}")
 				if got != status || strings.Contains(body, `id="anubis_challenge"`) {
 					t.Fatalf("API bypass %s: got %d %q, want %d", path, got, body, status)
 				}
 			}
-			if !direct {
+			if !direct && httpx.APIEnabled {
 				status, body := request("POST", "/api/v0/list", "curl/8", `{"private_key":"gateway-test-only"}`)
 				if status != 200 || !strings.Contains(body, `"archives":[]`) {
 					t.Fatalf("valid sessionless API request: %d %s", status, body)
 				}
 			}
-			if status, body := request("POST", "/api/", "curl/8", "{}"); status != 200 || !strings.Contains(body, `id="anubis_challenge"`) {
-				t.Fatal("the API HTML root must be challenged for POST too")
+			if status, body := request("POST", "/", "curl/8", "{}"); status != 200 || !strings.Contains(body, `id="anubis_challenge"`) {
+				t.Fatal("the browser root must be challenged for POST too")
 			}
 			if status, _ := request("GET", "/.within.website/x/cmd/anubis/static/js/main.mjs", "curl/8", ""); status != 200 {
 				t.Fatal("challenge JavaScript must remain accessible")
@@ -269,7 +280,7 @@ func TestContainerGateway(t *testing.T) {
 				t.Fatal("challenge responses must not be cached")
 			}
 			client.Jar, _ = cookiejar.New(nil)
-			_, body := request("GET", "/api/", "Mozilla/5.0", "")
+			_, body := request("GET", "/", "Mozilla/5.0", "")
 			match := regexp.MustCompile(`(?s)<script id="anubis_challenge"[^>]*>(.*?)</script>`).FindStringSubmatch(body)
 			if len(match) != 2 {
 				t.Fatal("missing challenge data")
@@ -294,7 +305,7 @@ func TestContainerGateway(t *testing.T) {
 			if got := challenge.Challenge.Metadata["X-Real-IP"]; got != ip {
 				t.Fatalf("challenge client IP = %q, want %q", got, ip)
 			}
-			query := url.Values{"id": {challenge.Challenge.ID}, "redir": {edge.URL + "/api/"}, "elapsedTime": {"100"}}
+			query := url.Values{"id": {challenge.Challenge.ID}, "redir": {edge.URL + "/"}, "elapsedTime": {"100"}}
 			for nonce := 0; ; nonce++ {
 				sum := sha256.Sum256([]byte(challenge.Challenge.RandomData + strconv.Itoa(nonce)))
 				response := hex.EncodeToString(sum[:])
@@ -308,7 +319,7 @@ func TestContainerGateway(t *testing.T) {
 				}
 			}
 			status, body := request("GET", "/.within.website/x/cmd/anubis/api/pass-challenge?"+query.Encode(), "Mozilla/5.0", "")
-			if status != 200 || !strings.Contains(body, `class="site-frame"`) || strings.Contains(body, `id="anubis_challenge"`) {
+			if status != 200 || !strings.Contains(body, `class="stage"`) || strings.Contains(body, `id="anubis_challenge"`) {
 				t.Fatalf("solved challenge did not reach application: %d %s", status, body)
 			}
 			clientURL, err := url.Parse(edge.URL)
@@ -336,7 +347,7 @@ func TestContainerGateway(t *testing.T) {
 			go func() { done <- cmd.Wait() }()
 			ready = false
 			for deadline := time.Now().Add(15 * time.Second); time.Now().Before(deadline); {
-				resp, err := http.Get("http://127.0.0.1:8081/api/")
+				resp, err := http.Get("http://127.0.0.1:8081/")
 				if err == nil {
 					closeTestResource(t, resp.Body)
 					health, err := http.Get("http://127.0.0.1:9090/healthz")
@@ -357,12 +368,12 @@ func TestContainerGateway(t *testing.T) {
 			if err != nil || string(stored) != string(secret) {
 				t.Fatal("application secret changed across supervisor restart")
 			}
-			if status, body := request("GET", "/api/", "Mozilla/5.0", ""); status != 200 || strings.Contains(body, `id="anubis_challenge"`) {
+			if status, body := request("GET", "/", "Mozilla/5.0", ""); status != 200 || strings.Contains(body, `id="anubis_challenge"`) {
 				t.Fatalf("solved challenge after restart: HTTP %d, rechallenged=%t", status, strings.Contains(body, `id="anubis_challenge"`))
 			}
 			if !direct {
 				clientIP.Store("198.51.100.43")
-				if _, body := request("GET", "/api/", "Mozilla/5.0", ""); !strings.Contains(body, `id="anubis_challenge"`) {
+				if _, body := request("GET", "/", "Mozilla/5.0", ""); !strings.Contains(body, `id="anubis_challenge"`) {
 					t.Fatal("a different client IP must not inherit the solved cookie")
 				}
 			}

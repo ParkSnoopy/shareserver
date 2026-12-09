@@ -79,6 +79,17 @@ func newRouter(t *testing.T) (*app.App, stdhttp.Handler) {
 	return a, httpx.New(a)
 }
 
+// attachBrowserSession supplies the browser session and CSRF pair for a request.
+func attachBrowserSession(t *testing.T, a *app.App, req *stdhttp.Request) {
+	t.Helper()
+	s, _ := httpx.NewSessions(a.DB).GetOrCreate(context.Background(), "", "en")
+	if s.ID == "" || s.CSRF == "" {
+		t.Fatal("could not create browser session")
+	}
+	req.Header.Add("Cookie", "sid="+s.ID)
+	req.Header.Set("X-CSRF-Token", s.CSRF)
+}
+
 // newUploader creates upload policy, store, and blob dir for upload tests.
 func newUploader(t *testing.T, cap int64) (*upload.Uploader, *share.Store, string) {
 	t.Helper()

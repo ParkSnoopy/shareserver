@@ -17,6 +17,18 @@ type ctxKey string
 const sessionKey ctxKey = "session"
 const clockKey ctxKey = "clock"
 
+// apiBoundary preserves the disabled landing page but rejects all API operations.
+func (h *Handler) apiBoundary(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		landing := r.Method == http.MethodGet && r.URL.Path == "/api/"
+		if !APIEnabled && !landing && (r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/")) {
+			h.notFoundPage(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // withClock stamps one canonical UTC timestamp into the request context so
 // every handler in a single request classifies shares with the same "now".
 // Without this, page and download handlers can call time.Now() independently and a
@@ -75,9 +87,9 @@ func isSessionlessPath(path string) bool {
 }
 
 func isAPIPath(path string) bool {
-	return path == "/api/v0/upload" ||
+	return APIEnabled && (path == "/api/v0/upload" ||
 		path == "/api/v0/list" ||
-		strings.HasPrefix(path, "/api/v0/download/")
+		strings.HasPrefix(path, "/api/v0/download/"))
 }
 
 // CurrentSession returns the session stored in context or an empty fail-closed value.
@@ -121,7 +133,7 @@ func (h *Handler) setCookie(w http.ResponseWriter, sid string) {
 
 // requestBodyLimit caps all request bodies while allowing configured upload payloads.
 func (h *Handler) requestBodyLimit(r *http.Request) int64 {
-	if r.URL.Path == "/api/v0/upload" {
+	if r.URL.Path == "/upload" || (APIEnabled && r.URL.Path == "/api/v0/upload") {
 		n := h.A.C.MaxUploadBytes
 		if n < 0 {
 			n = 0

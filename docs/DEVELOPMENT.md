@@ -50,6 +50,10 @@ Keep that file with database backups and preserve it across restarts. Invalid,
 inaccessible, or group/world-accessible key files stop startup instead of
 silently rotating the key. Explicit `APP_SECRET` values always take precedence.
 
+The default image omits the public API. To build an API-enabled image locally,
+use `docker build --build-arg GO_BUILD_TAGS=api -t shareserver-api .`.
+This is a compile-time choice, not a runtime environment setting.
+
 ```sh
 docker run --detach \
   --name shareserver \
@@ -74,13 +78,21 @@ configured secrets and supervises both processes:
 TLS proxy -> Anubis :8080 -> Shareserver 127.0.0.1:8081
 ```
 
-The image bundles Anubis `v1.28.2`. Its [policy](../anubis-policy.yaml) bypasses
-only nonempty `/api/` subpaths, such as `/api/v0/upload`. `/api/` itself,
+The image bundles Anubis `v1.28.2`. In an API-enabled build its
+[policy](../anubis-policy.yaml) bypasses only nonempty `/api/` subpaths, such as
+`/api/v0/upload`. `/api/` itself,
 all browser/admin pages, static assets, and unknown non-API routes require a
 successful proof-of-work challenge, regardless of user agent. Anubis serves its
 own challenge assets and verification endpoints without that challenge so clients
 can complete it. Passing the challenge issues a cookie; it does not replace
 Shareserver authentication, CSRF, HTTPS checks, body limits, or IP bans.
+Without the `api` build tag, the launcher selects
+[`anubis-policy-no-api.yaml`](../anubis-policy-no-api.yaml): `/api/` remains a
+challenged browser landing page with an extinct-resident illustration, while
+machine endpoints reach the backend's unconditional `404`. Browser
+operations use `/upload` and `/s/{uuid}/download` with normal challenge coverage,
+browser sessions, and CSRF protection for POSTs. Health probes use `/`, not an
+optional API route.
 Anubis responses to requests without an auth cookie must not clear that cookie, because a delayed or replayed favicon response can otherwise revoke a newly solved challenge and cause CSS/JavaScript requests to receive challenge HTML.
 The bundled release includes the [upstream correction](https://github.com/TecharoHQ/anubis/pull/1828) without exempting application assets from proof-of-work.
 
@@ -159,7 +171,7 @@ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:secp521r1 \
 
 export HTTPS_UID="$(id -u)" HTTPS_GID="$(id -g)"
 docker compose --env-file .env -f deploy/docker-compose.yaml up -d
-curl -fsSL --cacert data/tls/server.crt "https://${TLS_HOST}:${HTTPS_PORT:-8443}/api/"
+curl -fsSL --cacert data/tls/server.crt "https://${TLS_HOST}:${HTTPS_PORT:-8443}/"
 ```
 
 Use `IP:<address>` in the certificate's Subject Alternative Name if clients
@@ -249,6 +261,7 @@ Tests are split by runtime; no shell test runner is required.
 
 ```sh
 go test ./...
+go test -tags api ./...
 bun test
 ```
 
@@ -265,6 +278,9 @@ This opt-in test owns ports `8080`, `8081`, and `9090`. It checks challenge
 coverage, API bypass, difficulty, a solved proof-of-work/cookie flow with late anonymous-response replay, proxy
 security, and supervisor shutdown with real processes. It is not an image-build
 test; container-engine build/start verification is a separate deployment gate.
+To exercise the API-enabled gateway, build the supplied binary with `-tags api`
+and also add `-tags api` to the gateway test command. Keep the binary and test
+build tags aligned; the default run verifies that disabled API paths return 404.
 
 This runs:
 

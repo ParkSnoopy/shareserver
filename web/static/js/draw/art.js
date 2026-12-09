@@ -115,7 +115,7 @@
                 seed,
             );
         },
-        octopus(seed) {
+        octopus(seed, dead = false) {
             let g = "";
             for (let i = 0; i < 4; i++) {
                 const x = -10 + i * 7;
@@ -129,12 +129,26 @@
                     Ln(leg, { sw: 8, seed: seed + i }) +
                     Ln(leg, { sw: 4, stroke: C.octo, amp: 0, seed: seed + i });
             }
-            return (
-                g +
-                S(E(0, -8, 14, 13), { fill: C.octo, seed }) +
-                Dt(-5, -9, 1.8) +
-                Dt(5, -9, 1.8)
-            );
+            g += S(E(0, -8, 14, 13), { fill: C.octo, seed });
+            for (const x of [-5, 5]) {
+                g += dead
+                    ? Ln(
+                          [
+                              [x - 2, -12],
+                              [x + 2, -7],
+                          ],
+                          { sw: 2, amp: 0, seed: `${seed}${x}a` },
+                      ) +
+                      Ln(
+                          [
+                              [x + 2, -12],
+                              [x - 2, -7],
+                          ],
+                          { sw: 2, amp: 0, seed: `${seed}${x}b` },
+                      )
+                    : Dt(x, -9, 1.8);
+            }
+            return g;
         },
         turtle(seed) {
             return (

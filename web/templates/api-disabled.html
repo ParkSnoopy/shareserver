@@ -1,0 +1,10 @@
+{{ define "api-disabled.html" }}
+{{ template "base_top" . }}
+<section class="api-extinct" aria-labelledby="apiDisabledTitle">
+    <div class="api-extinct-art" aria-hidden="true">{{ art "api-extinct" }}</div>
+    <h1 id="apiDisabledTitle" data-i18n="api.disabledTitle">
+        {{ .T "api.disabledTitle" }}
+    </h1>
+</section>
+{{ template "base_bottom" . }}
+{{ end }}

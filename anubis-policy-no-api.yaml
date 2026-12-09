@@ -1,0 +1,17 @@
+# Keep the disabled landing page challenged; API operations return backend 404s.
+bots:
+  - name: api-landing
+    path_regex: '^/api/$'
+    action: CHALLENGE
+  - name: disabled-api
+    path_regex: '^/api(/|$)'
+    action: ALLOW
+  - name: application
+    path_regex: '^'
+    action: CHALLENGE
+
+dnsbl: false
+honeypot:
+  enabled: false
+openGraph:
+  enabled: false

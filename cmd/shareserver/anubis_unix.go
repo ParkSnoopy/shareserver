@@ -11,6 +11,7 @@ import (
 	"syscall"
 
 	"shareserver/internal/config"
+	httpx "shareserver/internal/http"
 )
 
 // Replace this process so the supervisor still owns Anubis directly. Derive an
@@ -18,6 +19,11 @@ import (
 func execAnubis(c config.Config) {
 	if len(os.Args) != 2 {
 		log.Fatal("unexpected Anubis arguments")
+	}
+	if !httpx.APIEnabled {
+		if err := os.Setenv("POLICY_FNAME", "./anubis-policy-no-api.yaml"); err != nil {
+			log.Fatal(err)
+		}
 	}
 	if os.Getenv("HS512_SECRET") == "" && os.Getenv("ED25519_PRIVATE_KEY_HEX") == "" && os.Getenv("ED25519_PRIVATE_KEY_HEX_FILE") == "" {
 		key := hmac.New(sha256.New, c.AppSecret)

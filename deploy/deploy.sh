@@ -186,10 +186,7 @@ url="https://$url_host:$HTTPS_PORT"
 probe=(curl -fsS --noproxy '*' --cacert "$cert" \
 	--connect-to "$url_host:$HTTPS_PORT:127.0.0.1:$HTTPS_PORT" \
 	--retry 10 --retry-connrefused --retry-delay 1 --retry-max-time 30 --max-time 5)
-response=$("${probe[@]}" "$url/api/")
+response=$("${probe[@]}" "$url/")
 [[ "$response" == *'id="anubis_challenge"'* ]] || die "HTTPS page did not return an Anubis challenge."
-response=$("${probe[@]}" --header 'Content-Type: application/json' \
-	--data '{"private_key":"deployment-healthcheck"}' "$url/api/v0/list")
-[[ "$response" == *'"archives":'* ]] || die "HTTPS API did not return an unchallenged archive response."
 echo "Deployed and verified: $url"
 echo "Trust data/tls/server.crt on each client; keep server.key private."
